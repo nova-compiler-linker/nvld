@@ -16,6 +16,7 @@ class Session {
   LinkResult result_;
   TraceRecorder trace_;
   Phase phase_ = Phase::Request;
+  bool auxiliaryPathsReady_ = false;
   std::optional<LoadedRequest> loaded_;
   std::optional<SnapshottedInputs> inputs_;
   std::unique_ptr<PreparedInputs> preparation_;
@@ -105,7 +106,11 @@ class Session {
       auxiliary.push_back(*options_.mapPath);
     if (options_.tracePath)
       auxiliary.push_back(*options_.tracePath);
-    return verifyAuxiliaryPaths(auxiliary, request.output, inputs_->store);
+    auto safe = verifyAuxiliaryPaths(auxiliary, request.output, inputs_->store);
+    if (!safe)
+      return safe;
+    auxiliaryPathsReady_ = true;
+    return {};
   }
   Result<ResolvedLink> resolution() {
     auto ready = checkpoint(Phase::Resolve);
@@ -357,6 +362,40 @@ class Session {
     }
     return {};
   }
+  void failureTrace() noexcept {
+    if (!result_.failure)
+      return;
+    try {
+      Json::Array diagnostics;
+      for (const auto &diagnostic : result_.diagnostics)
+        diagnostics.push_back(diagnosticJson(diagnostic));
+      result_.trace =
+          Json(Json::Object{{"schema", int64_t{1}},
+                            {"status", "error"},
+                            {"published", false},
+                            {"producer-build", producerBuild()},
+                            {"request-id", result_.requestId ? Json(*result_.requestId) : Json()},
+                            {"failed-phase", phaseName(phase_)},
+                            {"exit-code", int64_t(result_.exitCode())},
+                            {"diagnostics", Json(std::move(diagnostics))},
+                            {"timings", trace_.json()},
+                            {"timings-complete", trace_.complete()},
+                            {"statistics", result_.statistics.json()},
+                            {"explanations", Json::Array{}}});
+      if (auxiliaryPathsReady_ && options_.tracePath && inputs_ && loaded_) {
+        auto saved = saveJsonArtifact(*options_.tracePath, result_.trace, loaded_->request.output,
+                                      inputs_->store);
+        if (!saved)
+          auxiliaryWarning(saved.error());
+        else if (!saved.value().directorySynced)
+          result_.diagnostics.push_back(
+              warning("NOVA-L-TRACE-DURABILITY", saved.value().warning, phase_));
+      }
+    } catch (...) {
+      // Best-effort diagnostics must never replace the original failure,
+      // particularly when that failure already reports exhausted resources.
+    }
+  }
   LinkResult complete(Result<void> outcome) {
     if (!outcome) {
       result_.failure = outcome.error();
@@ -364,6 +403,7 @@ class Session {
         result_.diagnostics.push_back(d);
     }
     result_.statistics.peakRssBytes = peakResidentBytes();
+    failureTrace();
     return std::move(result_);
   }
 

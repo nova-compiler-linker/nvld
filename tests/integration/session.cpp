@@ -194,11 +194,20 @@ void run(const std::filesystem::path &root) {
   options.tracePath = root / "program";
   auto collision = link(root / "request.json", options);
   CHECK(!collision.ok() && collision.exitCode() == 2);
+  CHECK(readFile(root / "program").value().bytes == old.value().bytes);
   options.tracePath = root / "trace.json";
   std::filesystem::copy_file(root / "lib-bad.o", root / "lib.o",
                              std::filesystem::copy_options::overwrite_existing);
   auto bad = link(root / "request-badabi.json", options);
   CHECK(!bad.ok() && bad.exitCode() == 4 && bad.statistics.cacheStatus == "hit");
+  CHECK(bad.trace.get("status")->string() == "error");
+  CHECK(bad.trace.get("failed-phase")->string() == "abi");
+  CHECK(!bad.trace.get("published")->boolean());
+  auto failedTraceBytes = readFile(root / "trace.json");
+  CHECK(failedTraceBytes);
+  auto failedTrace = parseJson(Bytes(failedTraceBytes.value().bytes).text());
+  CHECK(failedTrace &&
+        failedTrace.value().get("statistics")->get("n2")->get("status")->string() == "hit");
   CHECK(readFile(root / "program").value().bytes == old.value().bytes);
 }
 int main(int argc, char **argv) {

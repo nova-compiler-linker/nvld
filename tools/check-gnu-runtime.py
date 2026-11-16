@@ -246,6 +246,8 @@ int main() {{return {main_symbol}();}}
         self.run('bind-bad-abi',[self.bin/'nvld-object-bind',raw,broken,bound])
         bad=copy.deepcopy(self.request);bad['inputs'][0]=self.file(bound,True)
         self.link('bad-abi',bad,4)
+        failed=json.loads((self.root/'bad-abi.trace.json').read_text())
+        require(failed['failed-phase']=='abi' and failed['statistics']['n2']['status']=='hit', 'failure trace lost current cache/ABI boundary')
         require(digest(self.root/'program')==baseline_digest,'ABI failure changed old output')
         evidence={'schema':1,'scope':'real-GNU-Runtime-Cxx-closure-correctness-not-benchmark', 'host':platform.platform(),
             'target':'x86_64-unknown-linux-gnu','materials':self.materials,
