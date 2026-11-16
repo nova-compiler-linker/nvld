@@ -174,6 +174,8 @@ phases: [{id, weight, page-budget, accesses:[{object,section,offset,length,kind}
 optional-seeds: [{name, per-output-section-order}]
 ```
 
+实现中的 `target` 为固定 triple 字符串；对象 `key` 使用 `o<occurrence>`，归档成员为 `o<occurrence>:m<member ordinal>`，`digest` 绑定该对象完整 ELF 字节。访问的 `object` 引用该 key。外部种子的 `per-output-section-order` 为 `{section: 输出节名, chunks:[{object,section:原 ELF 索引}]}` 数组；歧义输出节名拒绝。
+
 所有数值为非负安全整数，phase weight 必须大于零，至少存在一个可用于当前 order domain 的有效访问；否则返回 profile 输入错误。访问区间必须在该对象当前节范围内，kind 只取 code／readonly。对象摘要、原节索引、大小与对齐匹配当前快照。显式开启 N3 时失配给出 `NOVA-L-PROFILE`，不默默使用旧热度。
 
 采集端从参考 ELF 的 build identity 和链接 map 把 PC／只读地址还原为输入对象＋节内区间，profile 只保存后者。合成内容、无法归属地址和堆数据不猜测为某个静态对象。COMDAT 丢弃副本按当前选择过滤，不将其轨迹重复算入胜出者；覆盖比例写入报告。
