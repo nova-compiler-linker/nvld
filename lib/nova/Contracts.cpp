@@ -1,3 +1,4 @@
+#include "nvld/nova/Physical.h"
 #include "nvld/nova/Record.h"
 #include <algorithm>
 #include <set>
@@ -29,14 +30,13 @@ Result<void> logicalParameter(const Json &value) {
   auto mode = jsonString(value, "mode");
   if (!mode)
     return mode.error();
-  if (mode.value().empty())
-    return abi("empty parameter mode");
+  auto name = validateAbiName(mode.value(), "parameter mode");
+  if (!name)
+    return name;
   auto type = required(value, "type");
   if (!type)
     return type.error();
-  if (!type.value()->isString() && !type.value()->isObject())
-    return abi("ABI type must be a name or structural descriptor");
-  return {};
+  return validateAbiType(*type.value());
 }
 std::string pointerToken(std::string_view value) {
   std::string result;
@@ -138,12 +138,12 @@ Result<void> validateContract(EntityKind kind, const Json &contract) {
     const auto *receiver = contract.get("receiver");
     if (!receiver->isNull() && !receiver->isString() && !receiver->isObject())
       return abi("invalid receiver type");
-    auto physical = present(*contract.get("physical"), {"params", "result"});
-    if (!physical)
-      return physical.error();
-    if (!contract.get("physical")->get("params")->isArray())
-      return abi("physical params must be an array");
-    return {};
+    if (!receiver->isNull()) {
+      auto valid = validateAbiType(*receiver);
+      if (!valid)
+        return valid.error();
+    }
+    return validatePhysicalSignature(*contract.get("physical"));
   }
   if (kind == EntityKind::Storage) {
     auto keys = rejectUnknownKeys(contract, {"symbol", "type", "size", "alignment", "writable"});
@@ -163,6 +163,9 @@ Result<void> validateContract(EntityKind kind, const Json &contract) {
     auto alignment = natural(contract, "alignment");
     if (!alignment)
       return alignment.error();
+    auto validType = validateAbiType(*type.value());
+    if (!validType)
+      return validType;
     if (!isPowerOfTwo(alignment.value()))
       return abi("invalid storage alignment");
     auto writable = required(contract, "writable");
@@ -191,12 +194,15 @@ Result<void> validateContract(EntityKind kind, const Json &contract) {
   if (!isPowerOfTwo(alignment.value()) || size.value() % alignment.value() != 0)
     return abi("class size/alignment mismatch");
   const auto *base = contract.get("base"), *vptr = contract.get("vptr-offset");
-  if (!base->isNull() && !base->isString())
-    return abi("class base must be identity or null");
+  if (!base->isNull() && (!base->isString() || !parseDigest(base->string())))
+    return abi("class base must be an entity digest or null");
   if (!vptr->isNull() && (!vptr->isInteger() || vptr->integer() < 0 ||
                           static_cast<uint64_t>(vptr->integer()) > size.value() ||
                           size.value() - static_cast<uint64_t>(vptr->integer()) < 8))
     return abi("vptr outside class layout");
+  if (header.value() % 8 || (!vptr->isNull() && (vptr->integer() % 8 || alignment.value() < 8)) ||
+      (vptr->isNull() && header.value() != 0))
+    return abi("invalid virtual table pointer/header alignment");
   if (!contract.get("fields")->isArray() || !contract.get("slots")->isArray())
     return abi("class fields/slots must be arrays");
   uint64_t previous = 0;
@@ -221,6 +227,15 @@ Result<void> validateContract(EntityKind kind, const Json &contract) {
         !names.insert({owner.value(), name.value()}).second ||
         (!type.value()->isString() && !type.value()->isObject()))
       return abi("invalid or unsorted class field");
+    auto fieldOwner = validateAbiName(owner.value(), "field owner"),
+         fieldName = validateAbiName(name.value(), "field name");
+    if (!fieldOwner)
+      return fieldOwner;
+    if (!fieldName)
+      return fieldName;
+    auto fieldType = validateAbiType(*type.value());
+    if (!fieldType)
+      return fieldType;
     previous = offset.value();
   }
   uint64_t slot = 0;
@@ -288,14 +303,20 @@ Result<Entity> parseEntity(const Json &value) {
     auto text = jsonString(*identity.value(), key);
     if (!text)
       return text.error();
-    if (text.value().empty())
-      return abi("empty entity identity component");
+    auto valid = validateAbiName(text.value(), key);
+    if (!valid)
+      return valid.error();
   }
   auto owner = required(*identity.value(), "owner");
   if (!owner)
     return owner.error();
   if (!owner.value()->isNull() && !owner.value()->isString())
     return abi("entity owner must be name or null");
+  if (owner.value()->isString()) {
+    auto valid = validateAbiName(owner.value()->string(), "entity owner");
+    if (!valid)
+      return valid.error();
+  }
   if (out.kind == EntityKind::Function || identity.value()->get("execution") ||
       identity.value()->get("params")) {
     auto execution = jsonString(*identity.value(), "execution");
