@@ -1,4 +1,5 @@
 #pragma once
+#include "nvld/algorithms/OrderSearch.h"
 #include "nvld/image/Writer.h"
 namespace nvld::algorithms {
 std::string profileObjectKey(const ResolvedObject &object);
@@ -21,11 +22,7 @@ struct StartupProfile {
   std::vector<StartupSeed> seeds;
   uint64_t accesses = 0, filtered = 0, orderable = 0;
 };
-struct StartupCost {
-  WideUInt objective = 0, weightedPages = 0, weightedExcessSquared = 0;
-  uint64_t growth = 0;
-  std::vector<std::pair<uint64_t, uint64_t>> phasePages;
-};
+using StartupCost = OrderCost;
 struct StartupOptions {
   uint32_t candidateBudget = 4096;
   uint64_t lambda = 1, mu = 0, maxGrowthBytes = 65536;

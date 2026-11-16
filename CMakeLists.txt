@@ -46,6 +46,7 @@ endif()
 add_library(nvld_algorithms
   lib/algorithms/AlignScan.cpp
   lib/algorithms/Wide.cpp
+  lib/algorithms/OrderSearch.cpp
   lib/algorithms/PageCosts.cpp
 )
 target_link_libraries(nvld_algorithms PUBLIC nvld_support)
@@ -281,4 +282,10 @@ if(BUILD_TESTING)
   add_executable(nvld-page-cost-tests tests/algorithms/page-costs.cpp)
   target_link_libraries(nvld-page-cost-tests PRIVATE nvld_algorithms)
   add_test(NAME algorithms.page-costs COMMAND nvld-page-cost-tests)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(nvld-order-search-tests tests/algorithms/order-search.cpp)
+  target_link_libraries(nvld-order-search-tests PRIVATE nvld_algorithms)
+  add_test(NAME algorithms.order-search COMMAND nvld-order-search-tests)
 endif()
