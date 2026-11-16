@@ -1,5 +1,5 @@
 #include "../Test.h"
-#include "nvld/image/Writer.h"
+#include "nvld/driver/Reports.h"
 using namespace nvld;
 void run(const char *path) {
   InputStore store;
@@ -98,6 +98,20 @@ void run(const char *path) {
   CHECK(reread && reread.value().digest == artifact.value().digest);
   CHECK(!publishImage(plan.value(), scanned.value(), artifact.value(), store, path));
   CHECK(!buildImage(plan.value(), scanned.value(), 64));
+  auto map = buildLinkMap(plan.value(), scanned.value(), artifact.value(), store);
+  CHECK(map && canonicalJson(map.value()));
+  auto why = explainSymbol("dispatch", plan.value(), scanned.value(), store);
+  CHECK(why && why.value().get("canonical"));
+  CHECK(!explainSymbol("absent", plan.value(), scanned.value(), store));
+  auto mapPath = output.parent_path() / "map.json";
+  CHECK(saveJsonArtifact(mapPath, map.value(), output, store));
+  CHECK(!verifyAuxiliaryPaths({mapPath, mapPath}, output, store));
+  CHECK(!saveJsonArtifact(path, map.value(), output, store));
+  TraceRecorder trace;
+  {
+    TraceRecorder::Scope timing(trace, Phase::Layout);
+  }
+  CHECK(trace.timings().size() == 1 && trace.json().array().size() == 1);
   CHECK(scanned.value().segments.size() == sequential.value().segments.size());
   for (const auto &segment : scanned.value().segments) {
     CHECK(segment.memorySize >= segment.fileSize);
