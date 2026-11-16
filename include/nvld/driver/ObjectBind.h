@@ -11,5 +11,6 @@ struct BoundObjectFile {
 Result<BoundObjectFile> writeBoundObject(const std::filesystem::path &objectPath,
                                          const std::filesystem::path &recordPath,
                                          const std::filesystem::path &outputPath,
-                                         uint64_t maxBytes = uint64_t{1} << 32);
+                                         uint64_t maxBytes = uint64_t{1} << 32,
+                                         bool declarations = false);
 } // namespace nvld

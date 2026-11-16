@@ -1,11 +1,12 @@
 #include "nvld/driver/ObjectBind.h"
 #include "nvld/input/Snapshot.h"
+#include "nvld/nova/Declarations.h"
 #include "nvld/nova/ObjectRecord.h"
 namespace nvld {
 Result<BoundObjectFile> writeBoundObject(const std::filesystem::path &objectPath,
                                          const std::filesystem::path &recordPath,
-                                         const std::filesystem::path &outputPath,
-                                         uint64_t maxBytes) {
+                                         const std::filesystem::path &outputPath, uint64_t maxBytes,
+                                         bool declarations) {
   InputStore inputs;
   auto object = readFile(objectPath, maxBytes), record = readFile(recordPath, uint64_t{64} << 20);
   if (!object)
@@ -24,6 +25,12 @@ Result<BoundObjectFile> writeBoundObject(const std::filesystem::path &objectPath
   auto payload = parseJson(Bytes(inputs.get(recordId.value()).contents.bytes).text());
   if (!payload)
     return payload.error();
+  if (declarations) {
+    auto materialized = nova::materializeRecordDeclarations(payload.value());
+    if (!materialized)
+      return materialized.error();
+    payload = std::move(materialized.value().payload);
+  }
   auto bound = nova::bindObjectRecord(Bytes(inputs.get(objectId.value()).contents.bytes),
                                       payload.value(), maxBytes);
   if (!bound)

@@ -59,6 +59,15 @@ jmp _NV4demo3app4main_vE
     os.link(obj,link)
     assert invoke(destination=link,expected=2)['status']=='error'
     assert link.read_bytes()==obj.read_bytes()
+    declarations=json.loads(record.read_text())
+    for row in declarations['provides']:
+        row.pop('id');row.pop('contract-digest')
+    declarations['extensions']['nvc-2.0-static-link']['entry']['id']=declarations['provides'][0]['identity']
+    draft=root/'declarations.json';draft.write_text(json.dumps(declarations))
+    declared=root/'declared.o'
+    completed=subprocess.run([tool,'--declarations',str(obj),str(draft),str(declared)],text=True,capture_output=True)
+    assert completed.returncode==0,(completed.stdout,completed.stderr)
+    assert declared.read_bytes()==data
     before=output.read_bytes()
     record.write_text('{}')
     assert invoke(expected=4)['status']=='error' and output.read_bytes()==before

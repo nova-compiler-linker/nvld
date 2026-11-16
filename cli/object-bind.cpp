@@ -5,19 +5,23 @@ using namespace nvld;
 int main(int argc, char **argv) {
   try {
     auto run = [&]() -> Result<Json> {
-      if (argc != 4)
-        return fail("NOVA-L-COMMAND-LINE", "usage: nvld-object-bind INPUT.o RECORD.json OUTPUT.o",
+      const bool declarations = argc == 5 && std::string(argv[1]) == "--declarations";
+      const int base = declarations ? 2 : 1;
+      if (argc != base + 3)
+        return fail("NOVA-L-COMMAND-LINE",
+                    "usage: nvld-object-bind [--declarations] INPUT.o RECORD.json OUTPUT.o",
                     FailureClass::Request);
       auto cwd = std::filesystem::current_path();
-      auto input = absolutePath(cwd, argv[1]), record = absolutePath(cwd, argv[2]),
-           output = absolutePath(cwd, argv[3]);
+      auto input = absolutePath(cwd, argv[base]), record = absolutePath(cwd, argv[base + 1]),
+           output = absolutePath(cwd, argv[base + 2]);
       if (!input)
         return input.error();
       if (!record)
         return record.error();
       if (!output)
         return output.error();
-      auto result = writeBoundObject(input.value(), record.value(), output.value());
+      auto result = writeBoundObject(input.value(), record.value(), output.value(),
+                                     uint64_t{1} << 32, declarations);
       if (!result)
         return result.error();
       return Json(Json::Object{{"schema", int64_t{1}},
