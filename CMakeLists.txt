@@ -6,6 +6,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(NVLD_SANITIZE "Enable address and undefined behavior sanitizers" OFF)
 find_package(Threads REQUIRED)
 add_library(nvld_support
+  lib/support/File.cpp
+  lib/support/Frame.cpp
+  lib/support/TaskExecutor.cpp
   lib/support/Bytes.cpp
   lib/support/Utf8.cpp
   lib/support/Json.cpp
@@ -31,4 +34,10 @@ if(BUILD_TESTING)
   add_executable(nvld-json-tests tests/support/json.cpp)
   target_link_libraries(nvld-json-tests PRIVATE nvld_support)
   add_test(NAME support.json COMMAND nvld-json-tests)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(nvld-io-tests tests/support/io.cpp)
+  target_link_libraries(nvld-io-tests PRIVATE nvld_support)
+  add_test(NAME support.io COMMAND nvld-io-tests)
 endif()
