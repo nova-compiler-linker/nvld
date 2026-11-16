@@ -52,7 +52,7 @@ add_library(nvld_algorithms
 target_link_libraries(nvld_algorithms PUBLIC nvld_support)
 target_compile_options(nvld_algorithms PRIVATE -Wall -Wextra -Wconversion -Wshadow)
 
-add_library(nvld_core lib/input/ObjectWriter.cpp lib/driver/Request.cpp lib/driver/Sdk.cpp lib/input/Snapshot.cpp lib/input/ElfReader.cpp lib/input/ArchiveReader.cpp lib/resolve/Symbols.cpp lib/resolve/Reasons.cpp lib/resolve/Resolution.cpp lib/image/EhFrame.cpp lib/target/amd64/Rules.cpp lib/target/amd64/TlsTransforms.cpp lib/nova/Contracts.cpp lib/nova/Record.cpp lib/nova/Validator.cpp lib/image/AddressMap.cpp lib/image/Patches.cpp lib/image/SectionPolicy.cpp lib/image/Resources.cpp lib/image/Layout.cpp lib/image/SymbolValues.cpp lib/target/amd64/Boundaries.cpp lib/image/Fixups.cpp lib/image/Inspector.cpp lib/image/Writer.cpp lib/algorithms/StartupProfile.cpp lib/algorithms/StartupCost.cpp lib/algorithms/StartupOrder.cpp lib/cache/Shape.cpp lib/cache/Certificate.cpp lib/cache/Replay.cpp lib/cache/Store.cpp lib/driver/Reports.cpp lib/Linker.cpp lib/driver/CommandLine.cpp lib/resolve/Rules.cpp lib/input/Preparation.cpp lib/driver/ProfileImport.cpp lib/driver/SdkInspect.cpp lib/driver/SdkBind.cpp lib/nova/Physical.cpp)
+add_library(nvld_core lib/nova/ObjectRecord.cpp lib/driver/ObjectBind.cpp lib/input/ObjectWriter.cpp lib/driver/Request.cpp lib/driver/Sdk.cpp lib/input/Snapshot.cpp lib/input/ElfReader.cpp lib/input/ArchiveReader.cpp lib/resolve/Symbols.cpp lib/resolve/Reasons.cpp lib/resolve/Resolution.cpp lib/image/EhFrame.cpp lib/target/amd64/Rules.cpp lib/target/amd64/TlsTransforms.cpp lib/nova/Contracts.cpp lib/nova/Record.cpp lib/nova/Validator.cpp lib/image/AddressMap.cpp lib/image/Patches.cpp lib/image/SectionPolicy.cpp lib/image/Resources.cpp lib/image/Layout.cpp lib/image/SymbolValues.cpp lib/target/amd64/Boundaries.cpp lib/image/Fixups.cpp lib/image/Inspector.cpp lib/image/Writer.cpp lib/algorithms/StartupProfile.cpp lib/algorithms/StartupCost.cpp lib/algorithms/StartupOrder.cpp lib/cache/Shape.cpp lib/cache/Certificate.cpp lib/cache/Replay.cpp lib/cache/Store.cpp lib/driver/Reports.cpp lib/Linker.cpp lib/driver/CommandLine.cpp lib/resolve/Rules.cpp lib/input/Preparation.cpp lib/driver/ProfileImport.cpp lib/driver/SdkInspect.cpp lib/driver/SdkBind.cpp lib/nova/Physical.cpp)
 file(GLOB_RECURSE NVLD_ID_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/include/*.h ${CMAKE_CURRENT_SOURCE_DIR}/lib/*.cpp)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${NVLD_ID_SOURCES})
 set(NVLD_SOURCE_ID "nvld-policy-1:${CMAKE_CXX_COMPILER_ID}:${CMAKE_CXX_COMPILER_VERSION}:${CMAKE_SYSTEM_NAME}:${CMAKE_BUILD_TYPE}:${NVLD_SANITIZE}")
@@ -201,7 +201,7 @@ if(BUILD_TESTING)
   add_executable(nvld-command-tests tests/driver/command.cpp)
   target_link_libraries(nvld-command-tests PRIVATE nvld_core)
   add_test(NAME driver.command COMMAND nvld-command-tests)
-  add_test(NAME integration.cli COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/run_session.py ${CMAKE_CXX_COMPILER} ${NVLD_LLVM_AR} $<TARGET_FILE:nvld-session-tests> $<TARGET_FILE:nvld> $<TARGET_FILE:nvld-profile-import> $<TARGET_FILE:nvld-sdk-inspect> $<TARGET_FILE:nvld-sdk-bind>)
+  add_test(NAME integration.cli COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/run_session.py ${CMAKE_CXX_COMPILER} ${NVLD_LLVM_AR} $<TARGET_FILE:nvld-session-tests> $<TARGET_FILE:nvld> $<TARGET_FILE:nvld-profile-import> $<TARGET_FILE:nvld-sdk-inspect> $<TARGET_FILE:nvld-sdk-bind> $<TARGET_FILE:nvld-object-bind>)
 endif()
 
 if(BUILD_TESTING)
@@ -306,4 +306,15 @@ if(BUILD_TESTING)
   add_test(NAME input.object-writer COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/input/run_elf.py ${CMAKE_CXX_COMPILER}
     $<TARGET_FILE:nvld-object-writer-tests>)
+endif()
+
+add_executable(nvld-object-bind cli/object-bind.cpp)
+target_link_libraries(nvld-object-bind PRIVATE nvld_core)
+install(TARGETS nvld-object-bind RUNTIME DESTINATION bin)
+if(BUILD_TESTING)
+  add_executable(nvld-object-bind-tests tests/nova/object-bind.cpp)
+  target_link_libraries(nvld-object-bind-tests PRIVATE nvld_core)
+  add_test(NAME nova.object-bind COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/nova/run_object_bind.py ${CMAKE_CXX_COMPILER}
+    $<TARGET_FILE:nvld-object-bind-tests> $<TARGET_FILE:nvld-object-bind>)
 endif()

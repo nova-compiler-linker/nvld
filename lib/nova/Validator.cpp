@@ -1,4 +1,5 @@
 #include "nvld/nova/Validator.h"
+#include "nvld/nova/ObjectRecord.h"
 #include <map>
 #include <set>
 namespace nvld::nova {
@@ -57,38 +58,6 @@ Result<std::vector<SdkEntity>> sdkEntities(const SdkRecipe &sdk, const Normalize
     result.push_back(std::move(record));
   }
   return result;
-}
-Result<void> promisedDefinition(const ResolvedObject &object, const Entity &entity) {
-  if (!entity.symbol)
-    return {};
-  const auto &file = *object.object;
-  const elf::Symbol *provided = nullptr;
-  for (const auto &s : file.symbols)
-    if (s.name == *entity.symbol && s.binding == elf::global &&
-        s.kind == elf::SymbolSection::Regular && object.keptSections[s.sectionIndex]) {
-      provided = &s;
-      break;
-    }
-  if (!provided)
-    return abi("promised export missing from owning object: " + *entity.symbol);
-  const auto &section = file.sections[provided->sectionIndex];
-  if (!section.allocated())
-    return abi("export is not in an allocated section");
-  if (entity.kind == EntityKind::Storage) {
-    if (provided->type != elf::object)
-      return abi("storage export has non-object ELF type");
-    auto size = entity.contract.get("size")->integer(),
-         alignment = entity.contract.get("alignment")->integer();
-    bool writable = entity.contract.get("writable")->boolean();
-    bool relro = section.name.rfind(".data.rel.ro", 0) == 0;
-    if (provided->size != static_cast<uint64_t>(size) ||
-        section.alignment < static_cast<uint64_t>(alignment) ||
-        provided->value % static_cast<uint64_t>(alignment) != 0 ||
-        writable != bool(section.writable() && !relro))
-      return abi("ELF storage does not fulfill declared layout: " + *entity.symbol);
-  } else if (provided->type != elf::function || !section.executable())
-    return abi("function export is not an executable ELF function: " + *entity.symbol);
-  return {};
 }
 Result<void> match(const Entity &need, const Entity &provided) {
   if (need.id != provided.id || need.kind != provided.kind || need.symbol != provided.symbol)
@@ -196,7 +165,7 @@ class Validator {
         return atObject(abi("duplicate Nova module"), object);
       for (size_t i = 0; i < record.value().provides.size(); ++i) {
         const auto &entity = record.value().provides[i];
-        auto status = promisedDefinition(object, entity);
+        auto status = validateProvidedEntity(*object.object, entity, &object.keptSections);
         if (!status)
           return atObject(status.error(), object);
         if (!entityOwners_.emplace(entity.id, std::make_pair(object.id, i)).second)

@@ -11,11 +11,17 @@ with tempfile.TemporaryDirectory(prefix='nvld-session-') as temp:
     subprocess.run([sys.argv[3],'emit',str(root)],check=True)
     def obj(name,body,record=None):
         source=body+'\n.section .note.GNU-stack,"",@progbits\n'
-        if record:
+        if record and len(sys.argv)<=8:
             source+='\n.section .nova.abi,"",@progbits\n.incbin "'+str(root/record)+'"\n'
         src=root/(name+'.s');src.write_text(source)
         out=root/(name+'.o')
-        subprocess.run([sys.argv[1],'--target=x86_64-unknown-linux-gnu','-c',str(src),'-o',str(out)],check=True)
+        raw=out.with_suffix('.raw.o') if record and len(sys.argv)>8 else out
+        subprocess.run([sys.argv[1],'--target=x86_64-unknown-linux-gnu','-c',str(src),'-o',str(raw)],check=True)
+        if record and len(sys.argv)>8:
+            payload=root/(record+'.json')
+            payload.write_bytes((root/record).read_bytes()[48:])
+            result=subprocess.run([sys.argv[8],str(raw),str(payload),str(out)],capture_output=True,text=True)
+            assert result.returncode==0,(result.stdout,result.stderr)
         return out
     obj('crt','.text\n.globl _start\n.type _start,@function\n_start: call main\nmov %eax,%edi\nmov $60,%eax\nsyscall')
     obj('app','.section .text.main,"ax",@progbits\n.globl main,_NV4demo3app4main_vE\n.type main,@function\n.type _NV4demo3app4main_vE,@function\nmain: jmp _NV4demo3app4main_vE\n_NV4demo3app4main_vE: call _NV4demo3lib4help_vE\nadd hotword(%rip),%eax\nret\n.section .rodata.hotword,"a",@progbits\n.globl hotword\nhotword: .long 0','app.abi')

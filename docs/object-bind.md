@@ -1,0 +1,11 @@
+# 后端对象与 Nova ABI 记录交接
+
+`nvld-object-bind INPUT.o RECORD.json OUTPUT.o` 将生产者明确提供的 schema 1 记录附加为非分配 `.nova.abi`。输入必须是真实 AMD64 ELF64 LE ET_REL，JSON 必须通过 Nova 实体、摘要、目标、物理契约与冻结布局检查。工具不从 IR 或机器码猜测语言身份、调用约定、类布局和 uses。
+
+附加前核对 provides 的强全局 ELF 定义、函数执行节／storage 大小对齐和可写性；入口还需真实 Nova 函数和 C `main` adapter。完整链接仍检查当前选中提供者、SDK、跨对象布局依赖、角色与入口唯一性。per-object 检查不能替代这些全程序约束。
+
+所有原始节索引、符号、重定位和已有节内容保留；仅追加 metadata、新的节名字符串表和节头表。输出使用当前 ELF 扩展节计数／名称索引编码。旧对象保持不变；同一记录重复绑定产生相同字节并报告 `already-bound`，已有不同记录必须由生产者重新生成对象，工具不会覆盖它。
+
+输出禁止覆盖对象或 JSON，包括硬链接；私有临时文件完整复读、摘要核验后原子发布为普通对象文件。使用 `nova::bindObjectRecord` 可直接处理内存对象，文件包装位于 `driver/ObjectBind.h`。生产 `nvld` 无须调用该子进程。
+
+CLI 集成检查让真实汇编对象先经该工具绑定，再进入完整 NVLD 请求、N1／N2／N3、SDK 绑定及 ABI 拒绝路径。记录由测试 fixture 明确提供；此检查不声称 NVC 已从真实语言语义生成全部记录。NVC 仍需负责独立模块身份、physical contract 和 uses 的真实采集。
