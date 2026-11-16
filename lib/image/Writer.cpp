@@ -228,7 +228,8 @@ public:
     auto fileSize = checkedAdd(shoff.value(), shsize.value());
     if (!fileSize || fileSize.value() > maxBytes_ || fileSize.value() > SIZE_MAX ||
         fileSize.value() > PTRDIFF_MAX)
-      return bad("image exceeds configured output budget");
+      return fail("NOVA-L-RESOURCE", "image exceeds configured output budget",
+                  FailureClass::Resource, Phase::Write);
     done = headers(shoff.value(), fileSize.value());
     if (!done)
       return done.error();
@@ -313,9 +314,19 @@ Result<PublishedImage> publishImage(const ResourcePlan &resources, const ImageLa
   done = compareImage(inspected.value(), resources, layout);
   if (!done)
     return done.error();
-  auto published = file.value().publish(0755);
-  if (!published)
-    return published.error();
-  return PublishedImage{output, artifact.digest, artifact.bytes.size(), published.value()};
+  PublishedImage result{output,
+                        artifact.digest,
+                        artifact.bytes.size(),
+                        {false, "output published; directory sync result unavailable"}};
+  try {
+    auto published = file.value().publish(0755);
+    if (!published)
+      return published.error();
+    result.outcome = std::move(published.value());
+  } catch (...) {
+    if (!file.value().published())
+      throw;
+  }
+  return result;
 }
 } // namespace nvld

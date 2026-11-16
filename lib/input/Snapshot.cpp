@@ -63,6 +63,11 @@ Result<SnapshottedInputs> snapshotInputs(const LoadedRequest &request, uint64_t 
   if (!sdk)
     return sdk.error();
   result.graph.sdk = sdk.value();
+  if (request.requestSnapshot) {
+    auto snapshot = result.store.adopt(*request.requestSnapshot);
+    if (!snapshot)
+      return snapshot.error();
+  }
   std::set<uint32_t> explicitObjects;
   auto append = [&](const FileSpec &file) -> Result<InputOccurrenceId> {
     auto snapshot = result.store.load(file);

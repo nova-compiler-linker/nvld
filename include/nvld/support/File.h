@@ -37,6 +37,7 @@ public:
   AtomicFile &operator=(AtomicFile &&other) noexcept;
   ~AtomicFile();
   static Result<AtomicFile> create(const std::filesystem::path &target);
+  bool published() const { return published_; }
   const std::filesystem::path &temporaryPath() const { return temporary_; }
   Result<void> resize(uint64_t size);
   Result<void> write(uint64_t offset, Bytes bytes);

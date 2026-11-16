@@ -391,14 +391,8 @@ Result<NormalizedRequest> normalizeRequest(const Json &value) {
   }
   return result;
 }
-static Result<LoadedRequest> loadRequestImpl(const std::filesystem::path &path) {
-  auto file = readFile(path, 16 * 1024 * 1024);
-  if (!file)
-    return file.error();
-  auto json = parseJson(Bytes(file.value().bytes).text());
-  if (!json)
-    return json.error();
-  auto request = normalizeRequest(json.value());
+static Result<LoadedRequest> loadRequestImpl(const Json &json) {
+  auto request = normalizeRequest(json);
   if (!request)
     return request.error();
   auto sdkFile = readFile(request.value().sdk.path, 64 * 1024 * 1024);
@@ -415,11 +409,11 @@ static Result<LoadedRequest> loadRequestImpl(const std::filesystem::path &path) 
   auto valid = validateSdk(request.value(), sdk.value());
   if (!valid)
     return valid.error();
-  return LoadedRequest{std::move(request.value()), std::move(sdk.value()),
-                       std::move(sdkFile.value())};
+  return LoadedRequest{
+      std::move(request.value()), std::move(sdk.value()), std::move(sdkFile.value()), {}};
 }
-Result<LoadedRequest> loadRequest(const std::filesystem::path &path) {
-  auto result = loadRequestImpl(path);
+Result<LoadedRequest> loadRequestJson(const Json &value) {
+  auto result = loadRequestImpl(value);
   if (!result) {
     auto error = result.error();
     if (error.category != FailureClass::Resource)
@@ -429,6 +423,26 @@ Result<LoadedRequest> loadRequest(const std::filesystem::path &path) {
     return error;
   }
   return result;
+}
+Result<LoadedRequest> loadRequest(const std::filesystem::path &path) {
+  auto file = readFile(path, 16 * 1024 * 1024);
+  auto requestError = [](Failure error) {
+    if (error.category != FailureClass::Resource)
+      error.category = FailureClass::Request;
+    for (auto &diagnostic : error.diagnostics)
+      diagnostic.phase = Phase::Request;
+    return error;
+  };
+  if (!file)
+    return requestError(file.error());
+  auto json = parseJson(Bytes(file.value().bytes).text());
+  if (!json)
+    return requestError(json.error());
+  auto request = loadRequestJson(json.value());
+  if (!request)
+    return request.error();
+  request.value().requestSnapshot = std::move(file.value());
+  return request;
 }
 Json diagnosticJson(const Diagnostic &d) {
   Json::Object object{{"code", Json(d.code)},

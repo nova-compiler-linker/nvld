@@ -1,0 +1,54 @@
+import copy
+import hashlib
+import json
+import pathlib
+import subprocess
+import sys
+import tempfile
+with tempfile.TemporaryDirectory(prefix='nvld-session-') as temp:
+    root=pathlib.Path(temp)
+    subprocess.run([sys.argv[3],'emit',str(root)],check=True)
+    def obj(name,body,record=None):
+        source=body+'\n.section .note.GNU-stack,"",@progbits\n'
+        if record:
+            source+='\n.section .nova.abi,"",@progbits\n.incbin "'+str(root/record)+'"\n'
+        src=root/(name+'.s');src.write_text(source)
+        out=root/(name+'.o')
+        subprocess.run([sys.argv[1],'--target=x86_64-unknown-linux-gnu','-c',str(src),'-o',str(out)],check=True)
+        return out
+    obj('crt','.text\n.globl _start\n.type _start,@function\n_start: call main\nmov %eax,%edi\nmov $60,%eax\nsyscall')
+    obj('app','.section .text.main,"ax",@progbits\n.globl main,_NV4demo3app4main_vE\n.type main,@function\n.type _NV4demo3app4main_vE,@function\nmain: jmp _NV4demo3app4main_vE\n_NV4demo3app4main_vE: call _NV4demo3lib4help_vE\nadd hotword(%rip),%eax\nret\n.section .rodata.hotword,"a",@progbits\n.globl hotword\nhotword: .long 0','app.abi')
+    body='.text\n.globl _NV4demo3lib4help_vE\n.type _NV4demo3lib4help_vE,@function\n_NV4demo3lib4help_vE: jmp native_host'
+    obj('lib',body,'lib.abi');obj('lib-bad',body,'lib-bad.abi')
+    host=obj('host','.text\n.globl native_host\n.type native_host,@function\nnative_host: mov $42,%eax\nret')
+    subprocess.run([sys.argv[2],'rcs',str(root/'native.a'),str(host)],check=True)
+    def digest(name):
+        return 'sha256:'+hashlib.sha256((root/name).read_bytes()).hexdigest()
+    def file(name):
+        return dict(path=name,digest=digest(name))
+    target={'profile':'x86_64-linux-gnu','os':'linux','arch':'x86_64','environment':'gnu','cpu-features':[],'minimum-os':'4.19','minimum-libc':'2.36','abi':'nvc-nova-2.0-elf-v1','runtime':{'family':'nova-runtime-v1','minimum-version':'1.0.0'}}
+    sdk=dict(schema=1,target=target,triple='x86_64-unknown-linux-gnu',**{'runtime-version':'1.0.0','crt-before':[file('crt.o')],'crt-after':[],'libraries':[file('native.a')],'provides':[],'linker-symbols':[]})
+    (root/'sdk.json').write_text(json.dumps(sdk))
+    request=dict(schema=1,**{'request-id':'session','operation':'link','requires':['nvc-2.0-static-link'],'base-dir':str(root),'target':target,'product-kind':'executable','abi':target['abi'],'runtime':target['runtime'],'inputs':[dict(kind='object',**file('app.o')),dict(kind='object',**file('lib.o'))],'exports':[],'outputs':{'primary':'program'},'extensions':{'nvc-2.0-static-link':{'sdk':file('sdk.json'),'root-package':'demo','roles':['application','package'],'optimizations':{'alignment-scan':{'mode':'on','block-size':1},'resolution-cache':{'mode':'read-write','directory':'cache'}}}}})
+    def write(name,value):
+        (root/name).write_text(json.dumps(value))
+    write('request.json',request)
+    off=copy.deepcopy(request);off['outputs']['primary']='program-off';off['extensions']['nvc-2.0-static-link']['optimizations']={'alignment-scan':{'mode':'off'}};write('request-off.json',off)
+    alias=copy.deepcopy(request);alias['outputs']['primary']='app.o';write('request-alias.json',alias)
+    bad=copy.deepcopy(request);bad['inputs'][1]['digest']=digest('lib-bad.o');write('request-badabi.json',bad)
+    # Bind a profile directly to app.o's current ELF section table.
+    import struct
+    data=(root/'app.o').read_bytes();shoff=struct.unpack_from('<Q',data,40)[0];n,shstr=struct.unpack_from('<HH',data,60)
+    sections=[struct.unpack_from('<IIQQQQIIQQ',data,shoff+i*64) for i in range(n)]
+    names=data[sections[shstr][4]:sections[shstr][4]+sections[shstr][5]]
+    rows=[];accesses=[]
+    for i,s in enumerate(sections[1:],1):
+        name=names[s[0]:].split(b'\0',1)[0].decode();rows.append({'elf-index':i,'size':s[5],'alignment':max(1,s[8])})
+        if name in ['.text.main','.rodata.hotword']:
+            accesses.append({'object':'o1','section':i,'offset':0,'length':s[5],'kind':'code' if name=='.text.main' else 'readonly'})
+    profile={'schema':1,'target':sdk['triple'],'page-size':4096,'objects':[{'key':'o1','digest':digest('app.o'),'sections':rows}],'phases':[{'id':'startup','weight':1,'page-budget':2,'accesses':accesses}]}
+    write('profile.json',profile)
+    joint=copy.deepcopy(request);joint['outputs']['primary']='program-joint';joint['extensions']['nvc-2.0-static-link']['optimizations']['startup-order']={'mode':'joint','profile':file('profile.json'),'candidate-budget':32};write('request-joint.json',joint)
+    subprocess.run([sys.argv[3],'run',str(root)],check=True)
+    if sys.platform.startswith('linux'):
+        assert subprocess.run([str(root/'program')]).returncode==42

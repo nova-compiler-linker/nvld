@@ -64,12 +64,14 @@ struct LoadedRequest {
   NormalizedRequest request;
   SdkRecipe sdk;
   FileContents sdkSnapshot;
+  std::optional<FileContents> requestSnapshot;
 };
 Result<RuntimeRequirement> parseRuntime(const Json &value);
 Result<TargetDescriptor> parseTarget(const Json &value);
 Result<NormalizedRequest> normalizeRequest(const Json &value);
 Result<SdkRecipe> parseSdk(const Json &value, const std::filesystem::path &directory);
 Result<void> validateSdk(const NormalizedRequest &request, const SdkRecipe &sdk);
+Result<LoadedRequest> loadRequestJson(const Json &value);
 Result<LoadedRequest> loadRequest(const std::filesystem::path &path);
 Json diagnosticJson(const Diagnostic &diagnostic);
 Json failureResponse(const Failure &failure, const std::optional<std::string> &requestId);
