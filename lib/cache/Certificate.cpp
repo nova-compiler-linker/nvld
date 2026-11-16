@@ -21,7 +21,7 @@ Json stableSource(DefinitionRef ref, const std::vector<ObjectKey> &owners) {
   return Json(Json::Object{{"owner", objectKey(key.occurrence, key.member)},
                            {"symbol", number(ref.symbol)}});
 }
-Json stableState(const SymbolState &state, const std::vector<ObjectKey> &owners) {
+Json stateWithOwners(const SymbolState &state, const std::vector<ObjectKey> &owners) {
   auto json = symbolState(state);
   Json::Object fields = json.object();
   Json::Array common;
@@ -40,6 +40,9 @@ bool same(const Json &a, const Json &b) {
   return x && y && x.value() == y.value();
 }
 } // namespace
+Json certificateSymbolState(const SymbolState &state, const std::vector<ObjectKey> &owners) {
+  return stateWithOwners(state, owners);
+}
 Result<PersistentObject> decodeObjectKey(const Json &value) {
   auto fields = rejectUnknownKeys(value, {"occurrence", "member"});
   if (!fields)
@@ -84,14 +87,14 @@ void CertificateRecorder::write(std::string kind, Json key, Json value) {
                                        {"value", std::move(value)}});
 }
 void CertificateRecorder::readSymbol(std::string_view name, const SymbolState &state) {
-  read("symbol-state", Json(std::string(name)), stableState(state, owners_));
+  read("symbol-state", Json(std::string(name)), certificateSymbolState(state, owners_));
 }
 void CertificateRecorder::decided(std::string_view name, const SymbolDecision &decision,
                                   const SymbolState &state) {
   write("symbol", Json(std::string(name)),
         Json(Json::Object{{"decision", number(static_cast<uint64_t>(decision.kind))},
                           {"incoming", stableSource(decision.source, owners_)},
-                          {"state", stableState(state, owners_)}}));
+                          {"state", certificateSymbolState(state, owners_)}}));
 }
 void CertificateRecorder::prepared(InputOccurrenceId occurrence, std::optional<uint32_t> member,
                                    const elf::ObjectFile &object) {
@@ -170,8 +173,9 @@ Json finalBindings(const ResolutionData &data) {
             [&](auto a, auto b) { return data.symbols.name(a) < data.symbols.name(b); });
   Json::Array result;
   for (auto id : symbols)
-    result.emplace_back(Json::Object{{"name", Json(std::string(data.symbols.name(id)))},
-                                     {"state", stableState(data.symbols.get(id), owners)}});
+    result.emplace_back(
+        Json::Object{{"name", Json(std::string(data.symbols.name(id)))},
+                     {"state", certificateSymbolState(data.symbols.get(id), owners)}});
   return Json(std::move(result));
 }
 Result<Certificate> CertificateRecorder::finish(const ResolvedLink &link) {

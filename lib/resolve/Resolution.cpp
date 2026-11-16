@@ -361,7 +361,7 @@ public:
          ResolutionObserver *observer)
       : store_(store), graph_(graph), options_(std::move(options)), observer_(observer),
         data_(std::make_unique<ResolutionData>(observer)) {}
-  Result<ResolvedLink> run() {
+  Result<void> initialize() {
     for (size_t i = 0; i < graph_.occurrences.size(); ++i) {
       const auto &o = graph_.occurrences[i];
       if (o.id.index != i || o.snapshot.index >= store_.size())
@@ -399,6 +399,12 @@ public:
       if (!r)
         return r.error();
     }
+    return {};
+  }
+  Result<ResolvedLink> run() {
+    auto initialized = initialize();
+    if (!initialized)
+      return initialized.error();
     for (const auto &node : graph_.nodes) {
       if (node.group) {
         for (;;) {
@@ -440,6 +446,9 @@ public:
         }
       }
     }
+    return finish();
+  }
+  Result<ResolvedLink> finish() {
     if (!options_.allowUnresolved)
       for (uint32_t i = 0; i < data_->symbols.all().size(); ++i)
         if (data_->symbols.read(SymbolId{i}).unresolvedStrong()) {
@@ -463,8 +472,65 @@ public:
     data_->symbols.detachObserver();
     return ResolvedLink{std::move(data_)};
   }
+  Result<ResolvedLink> replay(const std::vector<ReplayAdmission> &admissions) {
+    auto initialized = initialize();
+    if (!initialized)
+      return initialized.error();
+    std::set<uint32_t> explicitObjects;
+    std::optional<uint32_t> previous;
+    for (const auto &item : admissions) {
+      if (item.occurrence.index >= graph_.occurrences.size() ||
+          (previous && item.occurrence.index < *previous))
+        return fail("NOVA-L-CACHE-REPLAY", "invalid recorded input order");
+      previous = item.occurrence.index;
+      const auto &occurrence = graph_.occurrences[item.occurrence.index];
+      if ((occurrence.kind == InputKind::Archive) != bool(item.member))
+        return fail("NOVA-L-CACHE-REPLAY", "recorded object kind mismatch");
+      if (!item.member && !explicitObjects.insert(item.occurrence.index).second)
+        return fail("NOVA-L-CACHE-REPLAY", "duplicate explicit admission");
+      auto prepared = prepare(occurrence, item.member);
+      if (!prepared)
+        return prepared.error();
+      ReasonId parent;
+      if (item.member) {
+        auto index = archive(occurrence);
+        if (!index)
+          return index.error();
+        if (index.value()->members[*item.member].name != item.memberName)
+          return fail("NOVA-L-CACHE-REPLAY", "recorded member identity changed");
+        auto trigger = data_->symbols.find(item.trigger);
+        if (!trigger || !data_->symbols.get(*trigger).unresolvedStrong())
+          return fail("NOVA-L-CACHE-REPLAY", "recorded trigger is no longer unresolved");
+        Reason query;
+        query.kind = ReasonKind::ArchiveQuery;
+        query.parent = data_->symbols.get(*trigger).firstStrong;
+        query.symbol = item.trigger;
+        query.detail = store_.get(occurrence.snapshot).contents.path.string();
+        auto reason = data_->reasons.append(std::move(query));
+        if (!reason)
+          return reason.error();
+        parent = reason.value();
+      }
+      size_t before = data_->objects.size();
+      auto activated = activate(occurrence, item.member, prepared.value().first,
+                                prepared.value().second, preview(*prepared.value().second), parent);
+      if (!activated)
+        return activated.error();
+      if (data_->objects.size() != before + 1)
+        return fail("NOVA-L-CACHE-REPLAY", "physical member admitted more than once");
+    }
+    for (const auto &occurrence : graph_.occurrences)
+      if (occurrence.kind == InputKind::Object && !explicitObjects.count(occurrence.id.index))
+        return fail("NOVA-L-CACHE-REPLAY", "explicit input omitted from certificate");
+    return finish();
+  }
 };
 } // namespace
+Result<ResolvedLink> detail::replayInputs(const InputStore &store, const InputGraph &graph,
+                                          const ResolutionOptions &options,
+                                          const std::vector<ReplayAdmission> &admissions) {
+  return Engine(store, graph, options, nullptr).replay(admissions);
+}
 Result<ResolvedLink> resolveInputs(const InputStore &store, const InputGraph &graph,
                                    const ResolutionOptions &options, ResolutionObserver *observer) {
   return Engine(store, graph, options, observer).run();

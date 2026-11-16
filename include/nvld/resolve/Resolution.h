@@ -53,6 +53,17 @@ struct ResolutionOptions {
   std::vector<BoundaryRecipe> boundaries;
   bool allowUnresolved = false;
 };
+struct ReplayAdmission {
+  InputOccurrenceId occurrence;
+  std::optional<uint32_t> member;
+  std::string memberName, trigger;
+};
+namespace detail {
+// The cache validator proves the recorded order before using this path.
+Result<ResolvedLink> replayInputs(const InputStore &store, const InputGraph &graph,
+                                  const ResolutionOptions &options,
+                                  const std::vector<ReplayAdmission> &admissions);
+} // namespace detail
 Result<ResolvedLink> resolveInputs(const InputStore &store, const InputGraph &graph,
                                    const ResolutionOptions &options = {},
                                    ResolutionObserver *observer = nullptr);
