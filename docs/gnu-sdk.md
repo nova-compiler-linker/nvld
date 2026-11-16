@@ -15,3 +15,18 @@ INPUT 保留顺序和内部 group；GROUP 合并内部归档为一个显式组�
 固定 GNU SDK 还必须明确写出运行时需要的弱节边界。例如当前 glibc 闭包中的 `__start___libc_IO_vtables`／`__stop___libc_IO_vtables` 对应 `__libc_IO_vtables`，`__start___libc_atexit`／`__stop___libc_atexit` 对应 `__libc_atexit`，分别使用 start／end 配方。弱未定义能通过普通解析不代表这些运行时边界可以留零。该配方由固定 SDK 提供，不能通过假定整个 libc 已运行验证来省略。
 
 本机已将 Debian bookworm 的 CRT、GCC 静态支持、libstdc++、libm 和 libc 物化到忽略的 build 目录，使用真实 C++ vector／sin／printf 闭包交叉生成 ELF，并检查 N1 和 N2。依赖版本和文件摘要属于这次具体材料，不是对所有 GNU SDK 的支持承诺；Linux 执行仍需目标运行器。
+
+## 可复现的真实 Runtime／C++ 闭包检查
+
+准备好固定 sysroot 和真实 NVC Runtime 源码后运行：
+
+```sh
+python3 tools/check-gnu-runtime.py \
+  --sysroot /path/debian12-sysroot --nvc-root /path/nvc \
+  --cxx /path/clang++ --ar /path/llvm-ar --nm /path/llvm-nm \
+  --nvld-bin build/debug --work-dir build/real-runtime-check
+```
+
+work-dir 必须为空，保留全部源、对象、描述符、请求、trace、map 和产物供复读；不删除用户已有目录、不下载依赖。检查编译真实 Runtime.cpp、从共享头生成并核对 Runtime 契约，构建显式 C++ math 的 abs／sin／cos／sqrt／PI／E 包和调用方，完成 SDK／对象绑定，再比较 N1 off、N2 hit、N3 小预算排序以及当前 ABI 失配保留旧产物。记录针对已生成机器码的明确 ABI fixture；不声称 NVC 已生成语言层 uni／完整语义记录。
+
+Linux x86-64 自动执行并核对 Runtime 输出及退出码；其他宿主可显式给出 `--runner`，否则标记未执行。结果属于功能正确性材料，不是正式 benchmark 或启动收益结论。本轮结果见[真实闭包记录](evidence/gnu-runtime-checks-2026-11-16.json)。

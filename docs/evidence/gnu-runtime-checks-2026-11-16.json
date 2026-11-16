@@ -1,0 +1,385 @@
+{
+  "checks": [
+    {
+      "executed": false,
+      "image": {
+        "digest": "sha256:7e01125d41010354dc2682f1d545a0c3156575b8b95a8456226353734a5b5e7d",
+        "path": "/Users/abling/workspace/nova/nvld/build/real-runtime-check-2/program"
+      },
+      "name": "first",
+      "statistics": {
+        "inputs": {
+          "archive-members": 521,
+          "bytes": 18821616,
+          "files": 16,
+          "kept-sections": 7989,
+          "objects": 528
+        },
+        "n1": {
+          "blocks": 276,
+          "eligible": 3092,
+          "fallback": 0,
+          "fallback-reason": "",
+          "fill-ns": 1735704,
+          "prefix-ns": 3995585,
+          "reduce-ns": 3662334,
+          "scanned": 3092,
+          "scratch-bytes": 13696
+        },
+        "n2": {
+          "certificate-bytes": 36338326,
+          "checked-reads": 0,
+          "reason": "absent",
+          "shape-objects": 0,
+          "skipped-selections": 0,
+          "status": "miss"
+        },
+        "n3": null,
+        "output": {
+          "bytes": 1319016,
+          "patches": 22757,
+          "symbols": 4358
+        },
+        "peak-rss-bytes": 496599040,
+        "preparation": {
+          "archive-indexes": 7,
+          "explicit-objects": 7,
+          "member-decodes": 521,
+          "member-hits": 0
+        },
+        "resolution": {
+          "archive-queries": 1249,
+          "archive-state-checks": 40999,
+          "archive-visits": 21,
+          "candidate-probes": 521
+        }
+      }
+    },
+    {
+      "executed": false,
+      "image": {
+        "digest": "sha256:7e01125d41010354dc2682f1d545a0c3156575b8b95a8456226353734a5b5e7d",
+        "path": "/Users/abling/workspace/nova/nvld/build/real-runtime-check-2/program"
+      },
+      "name": "hit",
+      "statistics": {
+        "inputs": {
+          "archive-members": 521,
+          "bytes": 18821616,
+          "files": 16,
+          "kept-sections": 7989,
+          "objects": 528
+        },
+        "n1": {
+          "blocks": 276,
+          "eligible": 3092,
+          "fallback": 0,
+          "fallback-reason": "",
+          "fill-ns": 432543,
+          "prefix-ns": 1998545,
+          "reduce-ns": 678911,
+          "scanned": 3092,
+          "scratch-bytes": 13696
+        },
+        "n2": {
+          "certificate-bytes": 36338326,
+          "checked-reads": 57389,
+          "reason": "hit",
+          "shape-objects": 528,
+          "skipped-selections": 521,
+          "status": "hit"
+        },
+        "n3": null,
+        "output": {
+          "bytes": 1319016,
+          "patches": 22757,
+          "symbols": 4358
+        },
+        "peak-rss-bytes": 412008448,
+        "preparation": {
+          "archive-indexes": 7,
+          "explicit-objects": 7,
+          "member-decodes": 521,
+          "member-hits": 521
+        },
+        "resolution": {
+          "archive-queries": 0,
+          "archive-state-checks": 0,
+          "archive-visits": 0,
+          "candidate-probes": 0
+        }
+      }
+    },
+    {
+      "executed": false,
+      "image": {
+        "digest": "sha256:7e01125d41010354dc2682f1d545a0c3156575b8b95a8456226353734a5b5e7d",
+        "path": "/Users/abling/workspace/nova/nvld/build/real-runtime-check-2/program-off"
+      },
+      "name": "off",
+      "statistics": {
+        "inputs": {
+          "archive-members": 521,
+          "bytes": 18821483,
+          "files": 16,
+          "kept-sections": 7989,
+          "objects": 528
+        },
+        "n1": {
+          "blocks": 0,
+          "eligible": 3092,
+          "fallback": 0,
+          "fallback-reason": "",
+          "fill-ns": 0,
+          "prefix-ns": 0,
+          "reduce-ns": 0,
+          "scanned": 0,
+          "scratch-bytes": 0
+        },
+        "n2": {
+          "certificate-bytes": 0,
+          "checked-reads": 0,
+          "reason": "",
+          "shape-objects": 0,
+          "skipped-selections": 0,
+          "status": "off"
+        },
+        "n3": null,
+        "output": {
+          "bytes": 1319016,
+          "patches": 22757,
+          "symbols": 4358
+        },
+        "peak-rss-bytes": 206372864,
+        "preparation": {
+          "archive-indexes": 7,
+          "explicit-objects": 7,
+          "member-decodes": 521,
+          "member-hits": 0
+        },
+        "resolution": {
+          "archive-queries": 1249,
+          "archive-state-checks": 40999,
+          "archive-visits": 21,
+          "candidate-probes": 521
+        }
+      }
+    },
+    {
+      "executed": false,
+      "image": {
+        "digest": "sha256:7e01125d41010354dc2682f1d545a0c3156575b8b95a8456226353734a5b5e7d",
+        "path": "/Users/abling/workspace/nova/nvld/build/real-runtime-check-2/program-joint"
+      },
+      "name": "joint",
+      "statistics": {
+        "inputs": {
+          "archive-members": 521,
+          "bytes": 19211149,
+          "files": 17,
+          "kept-sections": 7989,
+          "objects": 528
+        },
+        "n1": {
+          "blocks": 276,
+          "eligible": 3092,
+          "fallback": 0,
+          "fallback-reason": "",
+          "fill-ns": 419001,
+          "prefix-ns": 2009495,
+          "reduce-ns": 733168,
+          "scanned": 3092,
+          "scratch-bytes": 13696
+        },
+        "n2": {
+          "certificate-bytes": 0,
+          "checked-reads": 0,
+          "reason": "",
+          "shape-objects": 0,
+          "skipped-selections": 0,
+          "status": "off"
+        },
+        "n3": {
+          "accepted": 0,
+          "baseline": {
+            "growth-bytes": 0,
+            "objective": "2",
+            "phases": [
+              {
+                "code-pages": 1,
+                "readonly-pages": 1
+              }
+            ],
+            "weighted-excess-squared": "0",
+            "weighted-pages": "2"
+          },
+          "evaluated": 8,
+          "final": {
+            "growth-bytes": 0,
+            "objective": "2",
+            "phases": [
+              {
+                "code-pages": 1,
+                "readonly-pages": 1
+              }
+            ],
+            "weighted-excess-squared": "0",
+            "weighted-pages": "2"
+          },
+          "improved": false,
+          "independent": {
+            "growth-bytes": 0,
+            "objective": "2",
+            "phases": [
+              {
+                "code-pages": 1,
+                "readonly-pages": 1
+              }
+            ],
+            "weighted-excess-squared": "0",
+            "weighted-pages": "2"
+          },
+          "rejected": 0
+        },
+        "output": {
+          "bytes": 1319016,
+          "patches": 22757,
+          "symbols": 4358
+        },
+        "peak-rss-bytes": 209666048,
+        "preparation": {
+          "archive-indexes": 7,
+          "explicit-objects": 7,
+          "member-decodes": 521,
+          "member-hits": 0
+        },
+        "resolution": {
+          "archive-queries": 1249,
+          "archive-state-checks": 40999,
+          "archive-visits": 21,
+          "candidate-probes": 521
+        }
+      }
+    }
+  ],
+  "host": "macOS-26.6-arm64-arm-64bit",
+  "materials": [
+    {
+      "digest": "sha256:4b46dce59ad3ab304d3f98fd370048b20c1569d6d0a9176623a6bbb0dc6d3513",
+      "path": "/Users/abling/workspace/nova/nvld/build/gnu-sdk/sysroot/usr/lib/x86_64-linux-gnu/crt1.o"
+    },
+    {
+      "digest": "sha256:78acef26a7007f5320c98633376f2903e33895e694fbc2b91d189b38addbca8a",
+      "path": "/Users/abling/workspace/nova/nvld/build/gnu-sdk/sysroot/usr/lib/x86_64-linux-gnu/crti.o"
+    },
+    {
+      "digest": "sha256:28d42fe29af04c8bbe4bd8f8debf427c80303c162aebca748da4bb34d7f1c4c7",
+      "path": "/Users/abling/workspace/nova/nvld/build/gnu-sdk/sysroot/usr/lib/gcc/x86_64-linux-gnu/12/crtbeginT.o"
+    },
+    {
+      "digest": "sha256:96d81f92f663e0cf892cf0c83c4cf8ddfbbc1b32996d39c20843583cf91a26cc",
+      "path": "/Users/abling/workspace/nova/nvld/build/gnu-sdk/sysroot/usr/lib/gcc/x86_64-linux-gnu/12/crtend.o"
+    },
+    {
+      "digest": "sha256:121f2a5f12b13471dd8c7dabe3ff334df08540c270564d1a2b3c47ecbd8d3101",
+      "path": "/Users/abling/workspace/nova/nvld/build/gnu-sdk/sysroot/usr/lib/x86_64-linux-gnu/crtn.o"
+    },
+    {
+      "digest": "sha256:ab6996b7817f0d838ba9247d3aa4dfb8002222dbc43412238607b58987fa59fd",
+      "path": "/Users/abling/workspace/nova/nvld/build/gnu-sdk/sysroot/usr/lib/gcc/x86_64-linux-gnu/12/libstdc++.a"
+    },
+    {
+      "digest": "sha256:8613ec93733a7aaaae0f9ce1ba0a66e46b76ffdc48b2bb6a286005f1090b89d2",
+      "path": "/Users/abling/workspace/nova/nvld/build/gnu-sdk/sysroot/usr/lib/x86_64-linux-gnu/libm.a"
+    },
+    {
+      "digest": "sha256:525f1bab26ddfe18ab442e3e51723b57417265f2804a65ddf3cc87b34eea856b",
+      "path": "/Users/abling/workspace/nova/nvld/build/gnu-sdk/sysroot/usr/lib/gcc/x86_64-linux-gnu/12/libgcc.a"
+    },
+    {
+      "digest": "sha256:35ab41a9450ce844f0240f61a73a11aa2ba4f83d54d90f4199d777fb052bd391",
+      "path": "/Users/abling/workspace/nova/nvld/build/gnu-sdk/sysroot/usr/lib/gcc/x86_64-linux-gnu/12/libgcc_eh.a"
+    },
+    {
+      "digest": "sha256:8e5252c4b87e3d588e2d15e624502277c5d3bfb382fec7a5199ae752080b372c",
+      "path": "/Users/abling/workspace/nova/nvld/build/gnu-sdk/sysroot/usr/lib/x86_64-linux-gnu/libc.a"
+    },
+    {
+      "digest": "sha256:c6382c1c6d14aa90d002f3ca1911f1b7477bf0b5b685c30de278076bbab95100",
+      "path": "/Users/abling/workspace/nova/nvld/build/gnu-sdk/sysroot/usr/lib/x86_64-linux-gnu/libm-2.36.a"
+    },
+    {
+      "digest": "sha256:8ae76fe83cc08f346773d1bc334f8fe4fa80f934236ae63c87468e3e17733fde",
+      "path": "/Users/abling/workspace/nova/nvld/build/gnu-sdk/sysroot/usr/lib/x86_64-linux-gnu/libmvec.a"
+    },
+    {
+      "digest": "sha256:c3a22653e338f08f9b4018a6080149df83842b9cbb06c1810e5b985e938b267f",
+      "path": "/Users/abling/workspace/nova/nvc/include/nvc/runtime/ABI.h"
+    },
+    {
+      "digest": "sha256:0b783f329eb953f3349e65a76163eb4aa466851c6d538ac80c8f23219eee80f9",
+      "path": "/Users/abling/workspace/nova/nvc/runtime/src/Runtime.cpp"
+    }
+  ],
+  "producer-scope": "explicit C++ caller/math ABI fixture; not NVC semantic record generation or language-level uni",
+  "runtime-interface": {
+    "digest": "sha256:b3073d16c505665405c16db2f46846d036e4d17d1c12125809d4a49528b11882",
+    "path": "/Users/abling/workspace/nova/nvld/build/real-runtime-check-2/runtime-interface.json"
+  },
+  "schema": 1,
+  "scope": "real-GNU-Runtime-Cxx-closure-correctness-not-benchmark",
+  "target": "x86_64-unknown-linux-gnu",
+  "tool-identities": [
+    {
+      "digest": "sha256:dfc961a5d4a7be6dd6626968695d2d6b8cd81569741912c73547c4531a5ccadc",
+      "path": "/Users/abling/workspace/nova/nvld/build/debug/nvld"
+    },
+    {
+      "digest": "sha256:e1a4a658326d421ffc3a4f742f61a104e085b01392006faf63e8a51ac6272141",
+      "path": "/Users/abling/workspace/nova/nvld/build/debug/nvld-object-bind"
+    },
+    {
+      "digest": "sha256:ecc1d8b3e1401e4ec436a4702e9d7d6fd30488c484d8a670b45949cdc8001826",
+      "path": "/Users/abling/workspace/nova/nvld/build/debug/nvld-sdk-bind"
+    },
+    {
+      "digest": "sha256:dc538ca75675f0e93a7ef80ff368609ac56104ed1d68fdd47c64d4fce1ca8796",
+      "path": "/Users/abling/workspace/nova/nvld/build/debug/nvld-profile-import"
+    }
+  ],
+  "nvld-source-base-commit": "2a31919e3cade70b89e18962691e2689bc73d93c",
+  "runtime-source-git-commit": "86d99a1170888117551d4ddb28807e995b3c3d4c",
+  "gnu-package-materials": [
+    {
+      "Package": "libgcc-12-dev",
+      "Version": "12.2.0-14+deb12u1",
+      "Filename": "pool/main/g/gcc-12/libgcc-12-dev_12.2.0-14+deb12u1_amd64.deb",
+      "SHA256": "d720259380a84f2ffc6fe516eff5cbe9c8a005138e8d6a5748747ba4b3404a82"
+    },
+    {
+      "Package": "libstdc++-12-dev",
+      "Version": "12.2.0-14+deb12u1",
+      "Filename": "pool/main/g/gcc-12/libstdc++-12-dev_12.2.0-14+deb12u1_amd64.deb",
+      "SHA256": "d28def6c23630432b57cb38a4c2fd67a79d4e0484027386ca6e8d6005c3d7a73"
+    },
+    {
+      "Package": "libc6",
+      "Version": "2.36-9+deb12u14",
+      "Filename": "pool/main/g/glibc/libc6_2.36-9+deb12u14_amd64.deb",
+      "SHA256": "ba4f88f73dbc3ae9055f3c20f4523bfdbaf1ad13ff95e258924f77d20b4fbedf"
+    },
+    {
+      "Package": "libc6-dev",
+      "Version": "2.36-9+deb12u14",
+      "Filename": "pool/main/g/glibc/libc6-dev_2.36-9+deb12u14_amd64.deb",
+      "SHA256": "0218fc2befcd784c1b0c6292c0a137ce89fad054efaa579ad083bee0f2c01aae"
+    },
+    {
+      "Package": "linux-libc-dev",
+      "Version": "6.1.176-1",
+      "Filename": "pool/main/l/linux/linux-libc-dev_6.1.176-1_amd64.deb",
+      "SHA256": "8bb258735b9dffbb111da778ebdd024750878e435ffd9dfcadcb6762ede6b4cf"
+    }
+  ],
+  "harness-sha256": "6b008aac1d7947312d09fb020fb69a66bb4cb263d072c432a022a1dae7801d33"
+}
