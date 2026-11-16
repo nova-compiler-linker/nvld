@@ -1,5 +1,6 @@
 #include "nvld/Linker.h"
 #include "nvld/driver/CompilerLink.h"
+#include "nvld/input/Snapshot.h"
 #include <charconv>
 #include <iostream>
 #include <set>
@@ -12,6 +13,7 @@ int main(int argc, char **argv) {
       std::set<std::string> seen;
       std::optional<std::string> cache, scan;
       bool print = false;
+      std::vector<std::filesystem::path> checkOutputs;
       auto bad = [](std::string message) {
         return fail("NOVA-L-COMMAND-LINE", std::move(message), FailureClass::Request);
       };
@@ -23,7 +25,7 @@ int main(int argc, char **argv) {
                "nvld-compiler-link --sdk FILE --root-package NAME "
                "--output FILE --application FILE [--application FILE|--package FILE|--native FILE] "
                "[--cache-directory DIR] [--alignment-scan off|on|auto] [--threads N] "
-               "[--map FILE] [--trace FILE] [--print-request]"}});
+               "[--map FILE] [--trace FILE] [--print-request|--check-output FILE...]"}});
         }
         if (option == "--print-request") {
           if (!seen.insert(option).second)
@@ -38,6 +40,13 @@ int main(int argc, char **argv) {
           request.inputs.push_back({value, option == "--application" ? InputRole::Application
                                            : option == "--package"   ? InputRole::Package
                                                                      : InputRole::Native});
+          continue;
+        }
+        if (option == "--check-output") {
+          auto path = absolutePath(std::filesystem::current_path(), value);
+          if (!path)
+            return path.error();
+          checkOutputs.push_back(std::move(path.value()));
           continue;
         }
         if (!seen.insert(option).second)
@@ -81,11 +90,27 @@ int main(int argc, char **argv) {
       auto document = compilerLinkRequest(request);
       if (!document)
         return document.error();
-      if (print)
+      if (print) {
+        if (!checkOutputs.empty())
+          return bad("print-request and check-output are mutually exclusive");
         return document.value();
+      }
       auto loaded = loadRequestJson(document.value());
       if (!loaded)
         return loaded.error();
+      if (!checkOutputs.empty()) {
+        auto inputs = snapshotInputs(loaded.value());
+        if (!inputs)
+          return inputs.error();
+        for (const auto &path : checkOutputs) {
+          auto safe = inputs.value().store.protectOutput(path);
+          if (!safe)
+            return safe.error();
+        }
+        return Json(Json::Object{{"schema", int64_t{1}},
+                                 {"status", "ok"},
+                                 {"checked-outputs", int64_t(checkOutputs.size())}});
+      }
       auto result = linkLoaded(std::move(loaded.value()), options);
       if (result.failure)
         return *result.failure;

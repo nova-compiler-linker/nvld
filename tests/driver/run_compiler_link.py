@@ -32,6 +32,11 @@ with tempfile.TemporaryDirectory(prefix='nvld-compiler-link-') as temporary:
     assert request['extensions']['nvc-2.0-static-link']['roles']==['application']
     assert request['inputs'][0]['digest']=='sha256:'+hashlib.sha256(bound.read_bytes()).hexdigest()
     assert not program.exists()
+    assert run(['--check-output',str(root/'future.o')])['checked-outputs']==1 and not program.exists()
+    assert run(['--check-output',str(crt)],2)['status']=='error'
+    sdk_alias=root/'sdk-alias';os.link(crt,sdk_alias)
+    assert run(['--check-output',str(sdk_alias)],2)['status']=='error'
+    assert run(['--check-output',str(root/'future.o'),'--print-request'],2)['status']=='error'
     cache=root/'cache';trace=root/'trace.json';map_file=root/'map.json'
     opts=['--cache-directory',str(cache),'--trace',str(trace),'--map',str(map_file),'--alignment-scan','on','--threads','2']
     assert run(opts)['status']=='ok'
