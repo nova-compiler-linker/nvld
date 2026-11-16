@@ -47,13 +47,15 @@ class Session {
     auto file = readInput(options_.inputs, absolute.lexically_normal(), 16 * 1024 * 1024);
     if (!file) {
       auto failure = file.error();
-      failure.category = FailureClass::Request;
+      if (failure.category != FailureClass::Resource)
+        failure.category = FailureClass::Request;
       return failure;
     }
     auto json = parseJson(Bytes(file.value().bytes).text());
     if (!json) {
       auto failure = json.error();
-      failure.category = FailureClass::Request;
+      if (failure.category != FailureClass::Resource)
+        failure.category = FailureClass::Request;
       return failure;
     }
     auto id = json.value().get("request-id");
@@ -112,6 +114,7 @@ class Session {
     TraceRecorder::Scope timer(trace_, Phase::Resolve);
     const auto &request = loaded_->request;
     ResolutionOptions options;
+    options.cancellation = options_.cancellation;
     options.boundaries = loaded_->sdk.boundaries;
     if (cachePath_) {
       result_.statistics.cacheStatus = "miss";
@@ -225,8 +228,8 @@ class Session {
         return profile.error();
       algorithms::StartupOptions options{optimization.candidateBudget, optimization.lambda,
                                          optimization.mu, optimization.maxGrowthBytes};
-      auto ordered =
-          algorithms::orderStartup(resources.value(), profile.value(), options, executor);
+      auto ordered = algorithms::orderStartup(resources.value(), profile.value(), options, executor,
+                                              options_.cancellation);
       if (!ordered)
         return ordered.error();
       order = ordered.value().order;
@@ -239,6 +242,7 @@ class Session {
     scan.mode = optimization.scan == ScanMode::Off  ? algorithms::ScanOptions::Mode::Off
                 : optimization.scan == ScanMode::On ? algorithms::ScanOptions::Mode::On
                                                     : algorithms::ScanOptions::Mode::Auto;
+    scan.cancellation = options_.cancellation;
     scan.blockSize = optimization.blockSize;
     scan.minSections = optimization.minSections;
     auto image = [&]() {
@@ -309,8 +313,9 @@ class Session {
       return done;
     {
       TraceRecorder::Scope timer(trace_, Phase::Publish);
-      auto published = publishImage(resources.value(), image.value(), artifact.value(),
-                                    inputs_->store, loaded_->request.output, options_.outputs);
+      auto published =
+          publishImage(resources.value(), image.value(), artifact.value(), inputs_->store,
+                       loaded_->request.output, options_.outputs, options_.cancellation);
       if (!published)
         return published.error();
       result_.primary = std::move(published.value());

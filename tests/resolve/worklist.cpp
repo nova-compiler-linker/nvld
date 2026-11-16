@@ -34,6 +34,22 @@ void run(const std::filesystem::path &root) {
   if (!replay.link)
     throw std::runtime_error(replay.reason);
   CHECK(replay.skippedSelections == 72);
+  CancellationToken cancellation;
+  class Stop : public ResolutionObserver {
+    CancellationToken &token_;
+    unsigned reads_ = 0;
+
+  public:
+    explicit Stop(CancellationToken &token) : token_(token) {}
+    void readSymbol(std::string_view, const SymbolState &) override {
+      if (++reads_ == 8)
+        token_.cancel();
+    }
+  } stop(cancellation);
+  ResolutionOptions cancelOptions;
+  cancelOptions.cancellation = &cancellation;
+  auto stopped = resolveInputs(store, graph, cancelOptions, &stop, prepared.value().get());
+  CHECK(!stopped && stopped.error().category == FailureClass::Resource);
   CHECK(canonicalJson(cache::finalBindings(*resolved.value().data)).value() ==
         canonicalJson(cache::finalBindings(*replay.link->data)).value());
 }

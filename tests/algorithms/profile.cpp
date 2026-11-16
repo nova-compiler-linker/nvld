@@ -44,6 +44,11 @@ void run(const char *path) {
   if (!ordered)
     throw std::runtime_error(ordered.error().diagnostics[0].message);
   CHECK(ordered.value().improved);
+  CancellationToken cancelled;
+  cancelled.cancel();
+  auto interrupted =
+      orderStartup(plan.value(), profile.value(), options, TaskExecutor(1), &cancelled);
+  CHECK(!interrupted && interrupted.error().category == FailureClass::Resource);
   CHECK(ordered.value().final.objective < ordered.value().baseline.objective);
   CHECK(ordered.value().evaluated <= options.candidateBudget);
   ScanOptions scan;

@@ -18,6 +18,12 @@ class Engine {
   std::map<uint32_t, ArchiveIndex> archives_;
   std::map<PhysicalKey, std::shared_ptr<const elf::ObjectFile>> prepared_;
   std::map<PhysicalKey, ObjectId> admitted_;
+  Result<void> checkpoint() const {
+    if (options_.cancellation && options_.cancellation->cancelled())
+      return fail("NOVA-L-CANCELLED", "resolution cancelled", FailureClass::Resource,
+                  Phase::Resolve);
+    return {};
+  }
   Result<const ArchiveIndex *> archive(const InputOccurrence &occurrence) {
     if (preparation_)
       return preparation_->archive(occurrence.id);
@@ -240,6 +246,9 @@ class Engine {
     return {};
   }
   Result<void> visitArchive(const InputOccurrence &occurrence) {
+    auto entry = checkpoint();
+    if (!entry)
+      return entry;
     auto parsed = archive(occurrence);
     if (!parsed)
       return parsed.error();
@@ -250,7 +259,7 @@ class Engine {
     std::map<uint32_t, std::set<uint32_t>> triggers;
     std::map<uint32_t, uint64_t> queried;
     size_t changeCursor = 0;
-    auto update = [&]() {
+    auto update = [&]() -> Result<void> {
       const auto &changes = data_->symbols.changes();
       std::vector<SymbolId> dirty(changes.begin() + static_cast<ptrdiff_t>(changeCursor),
                                   changes.end());
@@ -258,6 +267,9 @@ class Engine {
       std::sort(dirty.begin(), dirty.end());
       dirty.erase(std::unique(dirty.begin(), dirty.end()), dirty.end());
       for (auto id : dirty) {
+        auto ready = checkpoint();
+        if (!ready)
+          return ready;
         uint32_t i = id.index;
         ++data_->statistics.archiveStateChecks;
         const auto &state = data_->symbols.read(id);
@@ -280,9 +292,15 @@ class Engine {
             queue.push(m);
         }
       }
+      return {};
     };
-    update();
+    auto updated = update();
+    if (!updated)
+      return updated;
     while (!queue.empty()) {
+      auto ready = checkpoint();
+      if (!ready)
+        return ready;
       auto member = queue.top();
       queue.pop();
       queued.erase(member);
@@ -327,7 +345,9 @@ class Engine {
                              std::move(kept), rid.value());
       if (!result)
         return result.error();
-      update();
+      updated = update();
+      if (!updated)
+        return updated;
     }
     return {};
   }
@@ -338,6 +358,9 @@ public:
       : store_(store), graph_(graph), options_(std::move(options)), observer_(observer),
         preparation_(prepared), data_(std::make_unique<ResolutionData>(observer)) {}
   Result<void> initialize() {
+    auto entry = checkpoint();
+    if (!entry)
+      return entry;
     for (size_t i = 0; i < graph_.occurrences.size(); ++i) {
       const auto &o = graph_.occurrences[i];
       if (o.id.index != i || o.snapshot.index >= store_.size())
@@ -348,6 +371,9 @@ public:
     if (!boundaries)
       return boundaries.error();
     for (const auto &boundary : boundaries.value()) {
+      auto ready = checkpoint();
+      if (!ready)
+        return ready;
       auto id = data_->symbols.intern(boundary.name);
       if (!id)
         return id.error();
@@ -382,6 +408,9 @@ public:
     if (!initialized)
       return initialized.error();
     for (const auto &node : graph_.nodes) {
+      auto ready = checkpoint();
+      if (!ready)
+        return ready.error();
       if (node.group) {
         for (;;) {
           size_t before = data_->objects.size();
@@ -445,6 +474,9 @@ public:
           }
           return failure;
         }
+    auto ready = checkpoint();
+    if (!ready)
+      return ready.error();
     data_->symbols.detachObserver();
     return ResolvedLink{std::move(data_)};
   }
@@ -459,6 +491,9 @@ public:
       for (auto occurrence : graph_.nodes[i].occurrences)
         nodeOf[occurrence.index] = i;
     for (const auto &item : admissions) {
+      auto ready = checkpoint();
+      if (!ready)
+        return ready.error();
       if (item.occurrence.index >= graph_.occurrences.size() ||
           !nodeOf.count(item.occurrence.index) ||
           (previous && nodeOf.at(item.occurrence.index) < *previous))

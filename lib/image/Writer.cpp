@@ -288,7 +288,8 @@ Result<ImageArtifact> buildImage(const ResourcePlan &resources, const ImageLayou
 }
 Result<PublishedImage> publishImage(const ResourcePlan &resources, const ImageLayout &layout,
                                     const ImageArtifact &artifact, const InputStore &inputs,
-                                    const std::filesystem::path &output, OutputProvider *provider) {
+                                    const std::filesystem::path &output, OutputProvider *provider,
+                                    const CancellationToken *cancellation) {
   auto safe = inputs.protectOutput(output);
   if (!safe)
     return safe.error();
@@ -314,6 +315,9 @@ Result<PublishedImage> publishImage(const ResourcePlan &resources, const ImageLa
   done = compareImage(inspected.value(), resources, layout);
   if (!done)
     return done.error();
+  if (cancellation && cancellation->cancelled())
+    return fail("NOVA-L-CANCELLED", "publication cancelled", FailureClass::Resource,
+                Phase::Publish);
   PublishedImage result{output,
                         artifact.digest,
                         artifact.bytes.size(),

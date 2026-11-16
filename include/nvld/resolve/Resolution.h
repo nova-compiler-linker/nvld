@@ -8,6 +8,7 @@
 #include <memory>
 namespace nvld {
 class PreparedInputs;
+class CancellationToken;
 struct ObjectKey {
   InputOccurrenceId occurrence;
   std::optional<uint32_t> member;
@@ -62,6 +63,7 @@ struct ResolutionOptions {
   std::vector<std::string> roots{"_start"};
   std::vector<BoundaryRecipe> boundaries;
   bool allowUnresolved = false;
+  const CancellationToken *cancellation = nullptr;
 };
 struct ReplayAdmission {
   InputOccurrenceId occurrence;

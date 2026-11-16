@@ -173,8 +173,8 @@ class Layouter {
         const auto &chunk = resources_.chunk(chunks[i]);
         run.items.push_back({{chunks[i].index}, chunk.alignment, chunk.size});
       }
-      auto positions =
-          barrier ? algorithms::sequentialRun(run) : algorithms::scanRun(run, options_, executor_);
+      auto positions = barrier ? algorithms::sequentialRun(run, options_.cancellation)
+                               : algorithms::scanRun(run, options_, executor_);
       if (!positions)
         return positions.error();
       if (!barrier)

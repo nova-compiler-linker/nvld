@@ -8,6 +8,9 @@ namespace {
 Failure error(FailureClass category, std::string code, std::string message, Phase phase) {
   return fail(std::move(code), std::move(message), category, phase);
 }
+Failure cancelled() {
+  return fail("NOVA-L-CANCELLED", "layout cancelled", FailureClass::Resource, Phase::Layout);
+}
 constexpr WideUInt maximum = ~WideUInt{0};
 Failure overflow() {
   return error(FailureClass::Input, "layout.overflow",
@@ -40,8 +43,11 @@ uint64_t elapsed(Clock::time_point start) {
       std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count());
 }
 Result<void> fill(const LayoutRun &run, size_t begin, size_t end, uint64_t cursor,
-                  std::vector<uint64_t> &offsets, uint64_t &last) {
+                  std::vector<uint64_t> &offsets, uint64_t &last,
+                  const CancellationToken *cancellation = nullptr) {
   for (size_t i = begin; i < end; ++i) {
+    if ((i == begin || !(i % 2048)) && cancellation && cancellation->cancelled())
+      return cancelled();
     const auto &item = run.items[i];
     if (!isPowerOfTwo(item.alignment))
       return error(FailureClass::Input, "layout.alignment",
@@ -107,11 +113,11 @@ Result<WideUInt> apply(AlignTransform transform, WideUInt cursor) {
     return rounded.error();
   return add(rounded.value(), transform.c);
 }
-Result<RunPlacement> sequentialRun(const LayoutRun &run) {
+Result<RunPlacement> sequentialRun(const LayoutRun &run, const CancellationToken *cancellation) {
   RunPlacement result;
   result.inputOffsets.resize(run.items.size());
-  auto done =
-      fill(run, 0, run.items.size(), run.initialOffset, result.inputOffsets, result.endOffset);
+  auto done = fill(run, 0, run.items.size(), run.initialOffset, result.inputOffsets,
+                   result.endOffset, cancellation);
   if (!done)
     return done.error();
   result.metrics.eligible = run.items.size();
@@ -119,14 +125,16 @@ Result<RunPlacement> sequentialRun(const LayoutRun &run) {
 }
 Result<RunPlacement> scanRun(const LayoutRun &run, const ScanOptions &options,
                              const TaskExecutor &executor) {
+  if (options.cancellation && options.cancellation->cancelled())
+    return cancelled();
   if (options.blockSize == 0)
     return error(FailureClass::Request, "layout.block-size", "scan block size must be positive",
                  Phase::Layout);
   if (options.mode == ScanOptions::Mode::Off || run.items.empty() ||
       (options.mode == ScanOptions::Mode::Auto && run.items.size() < options.minSections))
-    return sequentialRun(run);
+    return sequentialRun(run, options.cancellation);
   auto fallback = [&](const std::string &why) -> Result<RunPlacement> {
-    auto result = sequentialRun(run);
+    auto result = sequentialRun(run, options.cancellation);
     if (result) {
       result.value().metrics.fallback = run.items.size();
       result.value().metrics.fallbackReason = why;
@@ -148,48 +156,63 @@ Result<RunPlacement> scanRun(const LayoutRun &run, const ScanOptions &options,
     RunPlacement result;
     result.inputOffsets.resize(run.items.size());
     auto start = Clock::now();
-    auto reduced = executor.parallelFor(blocks, [&](size_t block) -> Result<void> {
-      AlignTransform summary;
-      size_t begin = block * options.blockSize;
-      size_t end = begin + std::min(options.blockSize, run.items.size() - begin);
-      for (size_t i = begin; i < end; ++i) {
-        auto next = compose(summary, {run.items[i].alignment, 0, run.items[i].size});
-        if (!next)
-          return next.error();
-        summary = next.value();
-      }
-      tree[leaves + block] = summary;
-      return {};
-    });
+    auto reduced = executor.parallelFor(
+        blocks,
+        [&](size_t block) -> Result<void> {
+          AlignTransform summary;
+          size_t begin = block * options.blockSize;
+          size_t end = begin + std::min(options.blockSize, run.items.size() - begin);
+          for (size_t i = begin; i < end; ++i) {
+            auto next = compose(summary, {run.items[i].alignment, 0, run.items[i].size});
+            if (!next)
+              return next.error();
+            summary = next.value();
+          }
+          tree[leaves + block] = summary;
+          return {};
+        },
+        options.cancellation);
+    if (options.cancellation && options.cancellation->cancelled())
+      return cancelled();
     if (!reduced)
       return fallback("summary-range");
     result.metrics.reduceNanos = elapsed(start);
     start = Clock::now();
     // Ordered upsweep and exclusive downsweep; each level owns disjoint tree nodes.
     for (size_t width = leaves / 2; width; width /= 2) {
-      auto level = executor.parallelFor(width, [&](size_t i) -> Result<void> {
-        size_t node = width + i;
-        auto next = compose(tree[node * 2], tree[node * 2 + 1]);
-        if (!next)
-          return next.error();
-        tree[node] = next.value();
-        return {};
-      });
+      auto level = executor.parallelFor(
+          width,
+          [&](size_t i) -> Result<void> {
+            size_t node = width + i;
+            auto next = compose(tree[node * 2], tree[node * 2 + 1]);
+            if (!next)
+              return next.error();
+            tree[node] = next.value();
+            return {};
+          },
+          options.cancellation);
+      if (options.cancellation && options.cancellation->cancelled())
+        return cancelled();
       if (!level)
         return fallback("prefix-range");
     }
     tree[1] = {};
     for (size_t width = 1; width < leaves; width *= 2) {
-      auto level = executor.parallelFor(width, [&](size_t i) -> Result<void> {
-        size_t node = width + i;
-        auto prefix = tree[node];
-        auto right = compose(prefix, tree[node * 2]);
-        if (!right)
-          return right.error();
-        tree[node * 2] = prefix;
-        tree[node * 2 + 1] = right.value();
-        return {};
-      });
+      auto level = executor.parallelFor(
+          width,
+          [&](size_t i) -> Result<void> {
+            size_t node = width + i;
+            auto prefix = tree[node];
+            auto right = compose(prefix, tree[node * 2]);
+            if (!right)
+              return right.error();
+            tree[node * 2] = prefix;
+            tree[node * 2 + 1] = right.value();
+            return {};
+          },
+          options.cancellation);
+      if (options.cancellation && options.cancellation->cancelled())
+        return cancelled();
       if (!level)
         return fallback("prefix-range");
     }
@@ -201,11 +224,17 @@ Result<RunPlacement> scanRun(const LayoutRun &run, const ScanOptions &options,
     }
     result.metrics.prefixNanos = elapsed(start);
     start = Clock::now();
-    auto filled = executor.parallelFor(blocks, [&](size_t block) -> Result<void> {
-      size_t begin = block * options.blockSize;
-      size_t end = begin + std::min(options.blockSize, run.items.size() - begin);
-      return fill(run, begin, end, starts[block], result.inputOffsets, ends[block]);
-    });
+    auto filled = executor.parallelFor(
+        blocks,
+        [&](size_t block) -> Result<void> {
+          size_t begin = block * options.blockSize;
+          size_t end = begin + std::min(options.blockSize, run.items.size() - begin);
+          return fill(run, begin, end, starts[block], result.inputOffsets, ends[block],
+                      options.cancellation);
+        },
+        options.cancellation);
+    if (options.cancellation && options.cancellation->cancelled())
+      return cancelled();
     if (!filled)
       return fallback("cursor-range");
     for (size_t block = 0; block + 1 < blocks; ++block)

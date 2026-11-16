@@ -21,6 +21,7 @@ class Search {
   const StartupProfile &profile_;
   const StartupOptions &options_;
   const TaskExecutor &executor_;
+  const CancellationToken *cancellation_;
   StartupOrdering report_;
   uint64_t baselineSize_ = 0;
   std::vector<Domain> domains_;
@@ -84,6 +85,9 @@ class Search {
     return original == current;
   }
   Result<std::optional<Trial>> trial(ChunkOrder order) {
+    if (cancellation_ && cancellation_->cancelled())
+      return fail("NOVA-L-CANCELLED", "startup search cancelled", FailureClass::Resource,
+                  Phase::Order);
     ++report_.evaluated;
     auto layout = layoutImage(resources_, sequential_, executor_, order);
     if (!layout) {
@@ -212,9 +216,12 @@ class Search {
 
 public:
   Search(const ResourcePlan &resources, const StartupProfile &profile,
-         const StartupOptions &options, const TaskExecutor &executor)
-      : resources_(resources), profile_(profile), options_(options), executor_(executor) {
+         const StartupOptions &options, const TaskExecutor &executor,
+         const CancellationToken *cancellation)
+      : resources_(resources), profile_(profile), options_(options), executor_(executor),
+        cancellation_(cancellation) {
     sequential_.mode = ScanOptions::Mode::Off;
+    sequential_.cancellation = cancellation;
   }
   Result<StartupOrdering> run() {
     if (!options_.candidateBudget)
@@ -278,7 +285,8 @@ public:
 };
 } // namespace
 Result<StartupOrdering> orderStartup(const ResourcePlan &resources, const StartupProfile &profile,
-                                     const StartupOptions &options, const TaskExecutor &executor) {
-  return Search(resources, profile, options, executor).run();
+                                     const StartupOptions &options, const TaskExecutor &executor,
+                                     const CancellationToken *cancellation) {
+  return Search(resources, profile, options, executor, cancellation).run();
 }
 } // namespace nvld::algorithms

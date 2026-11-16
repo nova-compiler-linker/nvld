@@ -42,6 +42,7 @@ Result<StartupCost> scoreStartup(const StartupProfile &profile, const ImageLayou
                                  uint64_t baselineFileSize, uint64_t currentFileSize,
                                  const StartupOptions &options);
 Result<StartupOrdering> orderStartup(const ResourcePlan &resources, const StartupProfile &profile,
-                                     const StartupOptions &options, const TaskExecutor &executor);
+                                     const StartupOptions &options, const TaskExecutor &executor,
+                                     const CancellationToken *cancellation = nullptr);
 std::string decimal(WideUInt value);
 } // namespace nvld::algorithms

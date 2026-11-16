@@ -18,6 +18,7 @@ struct LayoutRun {
 struct ScanOptions {
   enum class Mode { Off, On, Auto } mode = Mode::Auto;
   size_t blockSize = 4096, minSections = 16384;
+  const CancellationToken *cancellation = nullptr;
 };
 struct ScanMetrics {
   uint64_t eligible = 0, scanned = 0, fallback = 0, blocks = 0, scratchBytes = 0;
@@ -31,7 +32,8 @@ struct RunPlacement {
 };
 Result<AlignTransform> compose(AlignTransform first, AlignTransform second);
 Result<WideUInt> apply(AlignTransform transform, WideUInt cursor);
-Result<RunPlacement> sequentialRun(const LayoutRun &run);
+Result<RunPlacement> sequentialRun(const LayoutRun &run,
+                                   const CancellationToken *cancellation = nullptr);
 Result<RunPlacement> scanRun(const LayoutRun &run, const ScanOptions &options,
                              const TaskExecutor &executor);
 } // namespace nvld::algorithms

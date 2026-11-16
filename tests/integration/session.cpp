@@ -29,6 +29,48 @@ Json replaced(const Json &json, const std::string &key, Json value) {
   fields.emplace_back(key, std::move(value));
   return Json(std::move(fields));
 }
+class PublicationFault : public OutputProvider {
+  MemoryFileSystem &files_;
+  CancellationToken &token_;
+  bool cancel_;
+  class Transaction : public OutputTransaction {
+    std::unique_ptr<OutputTransaction> inner_;
+    CancellationToken &token_;
+    bool cancel_;
+
+  public:
+    Transaction(std::unique_ptr<OutputTransaction> inner, CancellationToken &token, bool cancel)
+        : inner_(std::move(inner)), token_(token), cancel_(cancel) {}
+    Result<void> resize(uint64_t size) override { return inner_->resize(size); }
+    Result<void> write(uint64_t offset, Bytes bytes) override {
+      return inner_->write(offset, bytes);
+    }
+    Result<std::vector<uint8_t>> read(uint64_t limit) const override {
+      auto bytes = inner_->read(limit);
+      if (cancel_)
+        token_.cancel();
+      return bytes;
+    }
+    Result<PublishOutcome> publish(unsigned mode) override {
+      auto result = inner_->publish(mode);
+      if (result && !cancel_)
+        throw std::runtime_error("injected exception after commit");
+      return result;
+    }
+    bool published() const noexcept override { return inner_->published(); }
+  };
+
+public:
+  PublicationFault(MemoryFileSystem &files, CancellationToken &token, bool cancel)
+      : files_(files), token_(token), cancel_(cancel) {}
+  Result<std::unique_ptr<OutputTransaction>> create(const std::filesystem::path &path) override {
+    auto inner = files_.create(path);
+    if (!inner)
+      return inner.error();
+    return std::unique_ptr<OutputTransaction>(
+        new Transaction(std::move(inner.value()), token_, cancel_));
+  }
+};
 void memoryLink(const std::filesystem::path &root) {
   MemoryFileSystem files;
   for (const auto &name : {"sdk.json", "crt.o", "app.o", "lib.o", "native.a"}) {
@@ -74,6 +116,24 @@ void memoryLink(const std::filesystem::path &root) {
   auto rejected = link("/virtual/alias-request.json", options);
   CHECK(!rejected.ok() && rejected.exitCode() == 2);
   CHECK(files.read("/virtual/program", 1 << 20).value().digest == result.primary->digest);
+  CancellationToken token;
+  PublicationFault cancelBeforeCommit(files, token, true);
+  options.outputs = &cancelBeforeCommit;
+  options.cancellation = &token;
+  auto stopped = link("/virtual/request.json", options);
+  CHECK(!stopped.ok() && stopped.exitCode() == 7);
+  CHECK(files.read("/virtual/program", 1 << 20).value().digest == result.primary->digest);
+  CancellationToken lateToken;
+  PublicationFault throwAfterCommit(files, lateToken, false);
+  options.outputs = &throwAfterCommit;
+  options.cancellation = &lateToken;
+  auto committed = link("/virtual/request.json", options);
+  CHECK(committed.ok() && !committed.diagnostics.empty());
+  CHECK(files.read("/virtual/program", 1 << 20).value().digest == committed.primary->digest);
+  CHECK(files.put("/virtual/oversized-request.json", std::vector<uint8_t>(17 << 20, ' ')));
+  options.cancellation = nullptr;
+  auto oversized = link("/virtual/oversized-request.json", options);
+  CHECK(!oversized.ok() && oversized.exitCode() == 7);
   auto baseline = readFile(root / "program");
   CHECK(baseline && baseline.value().bytes == executable.value().bytes);
 }

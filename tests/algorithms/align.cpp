@@ -53,6 +53,12 @@ void run() {
   CHECK(!scanRun(run, options, executor));
   CHECK(!compose({0, 0, 0}, {}));
   CHECK(!compose({1, 0, ~WideUInt{0}}, {2, 1, 1}));
+  CancellationToken cancelled;
+  cancelled.cancel();
+  options.cancellation = &cancelled;
+  auto interrupted = scanRun(run, options, executor);
+  CHECK(!interrupted && interrupted.error().category == FailureClass::Resource);
+  options.cancellation = nullptr;
   options.blockSize = 0;
   CHECK(!scanRun(run, options, executor));
 }

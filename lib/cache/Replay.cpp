@@ -106,6 +106,9 @@ class Validator {
   }
   Result<void> shapes(const Json &payload) {
     for (const auto &row : payload.get("object-shapes")->array()) {
+      if (options_.cancellation && options_.cancellation->cancelled())
+        return fail("NOVA-L-CANCELLED", "certificate validation cancelled", FailureClass::Resource,
+                    Phase::Resolve);
       auto key = decodeObjectKey(*row.get("object-key"));
       if (!key)
         return key.error();
@@ -337,6 +340,9 @@ class Validator {
         events[static_cast<size_t>(event.value())] = {&row, std::string_view(key) == "reads"};
       }
     for (size_t i = 0; i < events.size(); ++i) {
+      if (options_.cancellation && options_.cancellation->cancelled())
+        return fail("NOVA-L-CANCELLED", "certificate validation cancelled", FailureClass::Resource,
+                    Phase::Resolve);
       auto event = events[i];
       if (!event.first)
         return bad("event missing from timeline");
