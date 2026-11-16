@@ -68,6 +68,8 @@ syscall
         write('archive', 'input.a', archive.read_bytes())
         write('archive', 'empty.a', b'!<arch>\n')
         write('image', 'start.elf', image.read_bytes())
+    write('alignment', 'zero-origin', bytes(32))
+    write('alignment', 'unaligned-origin', struct.pack('<Q', 1) + bytes([1, 0, 1, 3, 1]))
     runtime = {'family': 'nova-runtime-v1', 'minimum-version': '1.0.0'}
     target = {'profile': 'x86_64-linux-gnu', 'os': 'linux', 'arch': 'x86_64', 'environment': 'gnu', 'cpu-features': [], 'minimum-os': '4.19', 'minimum-libc': '2.36', 'abi': 'nvc-nova-2.0-elf-v1', 'runtime': runtime}
     identity = {'kind': 'function', 'package': 'demo', 'module': 'app', 'owner': None, 'name': 'main', 'execution': 'sync', 'params': []}

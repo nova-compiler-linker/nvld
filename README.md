@@ -61,7 +61,7 @@ cmake --build --preset clang-debug --parallel
 ctest --preset clang-debug
 ```
 
-`clang-release` 和 `clang-sanitize` 预设分别用于 Release 与 ASan／UBSan 检查。可选 `clang-fuzz` 构建五个 libFuzzer 入口，步骤见 [模糊检查](docs/fuzzing.md)。
+`clang-release` 和 `clang-sanitize` 预设分别用于 Release 与 ASan／UBSan 检查。可选 `clang-fuzz` 构建六个 libFuzzer 入口，步骤见 [模糊检查](docs/fuzzing.md)。
 
 测试需要 Python 3、支持 Linux x86-64 的 Clang、`llvm-ar` 和 `ld.lld`；LLD 仅作检查基线。生产 `nvld` 不调用系统链接器、不链接 LLVM 库。`BUILD_TESTING=OFF` 可只构建生产程序。
 

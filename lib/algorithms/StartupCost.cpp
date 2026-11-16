@@ -1,20 +1,10 @@
+#include "nvld/algorithms/PageCosts.h"
 #include "nvld/algorithms/StartupOrder.h"
 #include <algorithm>
 namespace nvld::algorithms {
 namespace {
 Failure bad(const std::string &message) {
   return fail("NOVA-L-PROFILE", message, FailureClass::Input, Phase::Order);
-}
-constexpr WideUInt maximum = ~WideUInt{0};
-Result<WideUInt> multiply(WideUInt a, WideUInt b) {
-  if (a && b > maximum / a)
-    return bad("startup objective exceeds 128-bit range");
-  return a * b;
-}
-Result<WideUInt> add(WideUInt a, WideUInt b) {
-  if (b > maximum - a)
-    return bad("startup objective exceeds 128-bit range");
-  return a + b;
 }
 uint64_t unionSize(std::vector<std::pair<uint64_t, uint64_t>> ranges) {
   std::sort(ranges.begin(), ranges.end());
@@ -30,17 +20,6 @@ uint64_t unionSize(std::vector<std::pair<uint64_t, uint64_t>> ranges) {
   return count + right - left;
 }
 } // namespace
-std::string decimal(WideUInt value) {
-  if (!value)
-    return "0";
-  std::string text;
-  while (value) {
-    text.push_back(static_cast<char>('0' + value % 10));
-    value /= 10;
-  }
-  std::reverse(text.begin(), text.end());
-  return text;
-}
 Result<uint64_t> measureImageSize(const ResourcePlan &resources, const ImageLayout &image) {
   auto symbols = buildStaticSymbols(resources, image);
   if (!symbols)
@@ -95,6 +74,7 @@ Result<StartupCost> scoreStartup(const StartupProfile &profile, const ImageLayou
                                  const StartupOptions &options) {
   StartupCost cost;
   cost.growth = currentFileSize > baselineFileSize ? currentFileSize - baselineFileSize : 0;
+  std::vector<PhasePageCount> counts;
   for (const auto &phase : profile.phases) {
     std::vector<std::pair<uint64_t, uint64_t>> code, readonly;
     for (const auto &access : phase.accesses) {
@@ -112,37 +92,14 @@ Result<StartupCost> scoreStartup(const StartupProfile &profile, const ImageLayou
     }
     auto c = unionSize(std::move(code)), r = unionSize(std::move(readonly));
     cost.phasePages.emplace_back(c, r);
-    WideUInt pages = WideUInt(c) + r, excess = pages > phase.budget ? pages - phase.budget : 0;
-    auto weighted = multiply(pages, phase.weight), square = multiply(excess, excess);
-    if (!weighted)
-      return weighted.error();
-    if (!square)
-      return square.error();
-    auto penalty = multiply(square.value(), phase.weight);
-    if (!penalty)
-      return penalty.error();
-    auto total = add(cost.weightedPages, weighted.value());
-    if (!total)
-      return total.error();
-    cost.weightedPages = total.value();
-    total = add(cost.weightedExcessSquared, penalty.value());
-    if (!total)
-      return total.error();
-    cost.weightedExcessSquared = total.value();
+    counts.push_back({c, r, phase.weight, phase.budget});
   }
-  auto penalty = multiply(cost.weightedExcessSquared, options.lambda),
-       growth = multiply(cost.growth, options.mu);
-  if (!penalty)
-    return penalty.error();
-  if (!growth)
-    return growth.error();
-  auto total = add(cost.weightedPages, penalty.value());
-  if (!total)
-    return total.error();
-  total = add(total.value(), growth.value());
-  if (!total)
-    return total.error();
-  cost.objective = total.value();
+  auto objective = pageObjective(counts, cost.growth, options.lambda, options.mu);
+  if (!objective)
+    return objective.error();
+  cost.objective = objective.value().objective;
+  cost.weightedPages = objective.value().weightedPages;
+  cost.weightedExcessSquared = objective.value().weightedExcessSquared;
   return cost;
 }
 } // namespace nvld::algorithms

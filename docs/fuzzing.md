@@ -1,6 +1,6 @@
 # 解析器与解析回放模糊检查
 
-Clang libFuzzer 入口分别覆盖 ELF 对象、GNU 归档、JSON／请求／SDK／Nova 帧／证书、已写镜像和原始 EH 记录。对象与归档在成功完整解析并生成证书时，还检查当前输入的回放与完整解析绑定相同。所有路径只处理提供的字节，不从被模糊的请求读取文件。
+Clang libFuzzer 入口分别覆盖 ELF 对象、GNU 归档、JSON／请求／SDK／Nova 帧／证书、已写镜像、原始 EH 记录和对齐扫描的顺序等价。对象与归档在成功完整解析并生成证书时，还检查当前输入的回放与完整解析绑定相同。所有路径只处理提供的字节，不从被模糊的请求读取文件。
 
 ```sh
 cmake --preset clang-fuzz
@@ -11,7 +11,7 @@ python3 tools/make-fuzz-corpus.py \
 build/fuzz/nvld-fuzz-object -runs=2000 -max_len=65536 build/fuzz-corpus/object
 ```
 
-其他入口为 `archive`、`protocol`、`image` 和 `eh`，对应同名 corpus 子目录。构建要求 `NVLD_SANITIZE=ON`，使 core 也受到 ASan／UBSan 和 coverage instrumentation 检查。全部输入限制为 64 KiB；对象数量与元数据数量另有 harness 上限，避免把超时资源耗尽当成解析 bug。
+其他入口为 `archive`、`protocol`、`image` 、`eh` 和 `alignment`，对应同名 corpus 子目录。构建要求 `NVLD_SANITIZE=ON`，使 core 也受到 ASan／UBSan 和 coverage instrumentation 检查。解析器输入限制为 64 KiB，对齐入口限制为 256 字节；对象数量与元数据数量另有 harness 上限，避免把超时资源耗尽当成解析 bug。
 
 本机 Clang 23 的 coverage 对象曾被 Apple ld 以 `invalid r_symbolnum` 拒绝；本次用 LLVM 的 Mach-O 链接器构建成功。遇到同样问题可显式配置工具链路径：
 

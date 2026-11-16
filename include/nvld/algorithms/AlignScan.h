@@ -1,8 +1,8 @@
 #pragma once
+#include "nvld/algorithms/Wide.h"
 #include "nvld/support/Ids.h"
 #include "nvld/support/TaskExecutor.h"
 namespace nvld::algorithms {
-using WideUInt = unsigned __int128;
 struct AlignTransform {
   WideUInt a = 1, b = 0, c = 0;
 };
