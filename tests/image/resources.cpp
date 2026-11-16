@@ -1,5 +1,5 @@
-#include "nvld/image/Resources.h"
 #include "../Test.h"
+#include "nvld/image/Layout.h"
 using namespace nvld;
 void run(const char *path) {
   InputStore store;
@@ -42,6 +42,30 @@ void run(const char *path) {
     }
   }
   CHECK(tls && arrays);
+  algorithms::ScanOptions options;
+  options.mode = algorithms::ScanOptions::Mode::Off;
+  auto sequential = layoutImage(plan.value(), options, TaskExecutor(1));
+  CHECK(sequential);
+  options.mode = algorithms::ScanOptions::Mode::On;
+  options.blockSize = 1;
+  auto scanned = layoutImage(plan.value(), options, TaskExecutor(4));
+  CHECK(scanned);
+  CHECK(scanned.value().tls && scanned.value().tls->blockSize >= 8);
+  CHECK(scanned.value().scan.scanned > 0);
+  CHECK(scanned.value().sections.size() == sequential.value().sections.size());
+  for (size_t i = 0; i < scanned.value().chunks.size(); ++i) {
+    CHECK(scanned.value().chunks[i].address.value == sequential.value().chunks[i].address.value);
+    CHECK(scanned.value().chunks[i].offset.value == sequential.value().chunks[i].offset.value);
+  }
+  CHECK(scanned.value().loadFileEnd == sequential.value().loadFileEnd);
+  CHECK(scanned.value().segments.size() == sequential.value().segments.size());
+  for (const auto &segment : scanned.value().segments) {
+    CHECK(segment.memorySize >= segment.fileSize);
+    if (segment.type == ph::load) {
+      CHECK(segment.address % segment.alignment == segment.fileOffset % segment.alignment);
+      CHECK((segment.flags & 3) != 3);
+    }
+  }
 }
 int main(int argc, char **argv) {
   try {

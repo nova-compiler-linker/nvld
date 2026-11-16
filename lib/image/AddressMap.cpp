@@ -60,7 +60,7 @@ Result<void> AddressMap::addRewritten(SectionRef section, uint64_t inputSize,
             [](const auto &a, const auto &b) { return a.input < b.input; });
   uint64_t end = 0;
   for (const auto &range : ranges) {
-    if (!range.size || !range.destination.output.valid() || range.input < end ||
+    if (!range.destination.output.valid() || range.input < end ||
         !containsRange(inputSize, range.input, range.size))
       return bad("rewritten intervals are empty, overlapping or out of bounds");
     end = range.input + range.size;
@@ -98,7 +98,8 @@ Result<MappedLocation> AddressMap::mapInput(SectionRef section, InputOffset offs
   if (upper != entry.ranges.begin()) {
     const auto &range = *std::prev(upper);
     uint64_t delta = offset.value - range.input;
-    if (delta < range.size || (delta == range.size && offset.value == entry.inputSize))
+    if ((delta == 0 && range.size == 0) || delta < range.size ||
+        (delta == range.size && offset.value == entry.inputSize))
       return move(range.destination, delta);
   }
   return bad("input offset falls in a removed interval");

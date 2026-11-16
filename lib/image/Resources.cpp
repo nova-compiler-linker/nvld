@@ -249,6 +249,24 @@ class Planner {
         auto live = liveEhRecords(frame, resolved.keptSections);
         if (!live)
           return live.error();
+        if (frame.records.empty()) {
+          SectionPolicy policy;
+          policy.name = ".eh_frame";
+          policy.flags = elf::alloc;
+          policy.rank = 140;
+          auto id = output(policy, 8);
+          if (!id)
+            return id.error();
+          plan_.ehFrame = id.value();
+          Chunk anchor;
+          anchor.source = ChunkSource::Generated;
+          anchor.input = SectionRef{resolved.id, frame.section};
+          anchor.alignment = 4;
+          anchor.barrier = true;
+          auto added = addChunk(id.value(), std::move(anchor));
+          if (!added)
+            return added.error();
+        }
         std::vector<std::optional<ChunkId>> chunks(frame.records.size());
         for (uint32_t r = 0; r < frame.records.size(); ++r) {
           if (!live.value()[r])
@@ -399,6 +417,10 @@ class Planner {
         if (!section.link || section.link >= object.sections.size() ||
             !plan_.inputs.count({ref.object, section.link}))
           return resourceError("SHF_LINK_ORDER target is missing or discarded");
+        for (auto id : plan_.inputs.at({ref.object, section.link})) {
+          plan_.chunks[id.index].orderable = false;
+          plan_.chunks[id.index].barrier = true;
+        }
         auto visited = visit({ref.object, section.link});
         if (!visited)
           return visited;
