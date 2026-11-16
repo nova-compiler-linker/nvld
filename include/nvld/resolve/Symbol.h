@@ -70,6 +70,12 @@ public:
   Result<SymbolId> intern(std::string_view name);
   std::optional<SymbolId> find(std::string_view name) const;
   const SymbolState &get(SymbolId id) const { return symbols_.at(id.index); }
+  const SymbolState &read(SymbolId id) const {
+    const auto &state = get(id);
+    if (observer_)
+      observer_->readSymbol(names_.get(state.name), state);
+    return state;
+  }
   std::string_view name(SymbolId id) const { return names_.get(get(id).name); }
   const std::vector<SymbolState> &all() const { return symbols_; }
   Result<bool> define(SymbolId id, Definition definition, ReasonId reason = {});
