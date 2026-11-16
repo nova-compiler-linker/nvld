@@ -1,7 +1,7 @@
 # Usable from NVLD tests or from lld/ELF after the source patch.
 find_package(Threads REQUIRED)
 get_filename_component(NVLD_ADAPTER_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
-add_library(nvld_lld_n1 STATIC
+add_library(nvld_lld_n1 OBJECT
   n1/src/AlignAdapter.cpp
   ${NVLD_ADAPTER_ROOT}/lib/algorithms/AlignScan.cpp
   ${NVLD_ADAPTER_ROOT}/lib/support/TaskExecutor.cpp

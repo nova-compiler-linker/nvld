@@ -58,7 +58,7 @@
          continue;
 --- a/lld/ELF/CMakeLists.txt
 +++ b/lld/ELF/CMakeLists.txt
-@@ -88,3 +88,12 @@
+@@ -88,3 +88,16 @@
    ELFOptionsTableGen
    intrinsics_gen
    )
@@ -69,5 +69,9 @@
 +  message(FATAL_ERROR "Patched lldELF requires NVLD_N1_ROOT")
 +else()
 +  add_subdirectory("${NVLD_N1_ROOT}/adapters/lld" "${CMAKE_CURRENT_BINARY_DIR}/nvld-n1")
-+  target_link_libraries(lldELF PRIVATE nvld_lld_n1)
++  # Embed bridge objects: no extra install/export dependency in upstream LLDTargets.
++  target_sources(lldELF PRIVATE $<TARGET_OBJECTS:nvld_lld_n1>)
++  target_include_directories(lldELF PRIVATE
++    "${NVLD_N1_ROOT}/include" "${NVLD_N1_ROOT}/adapters/lld/n1/include")
++  target_link_libraries(lldELF PRIVATE Threads::Threads)
 +endif()

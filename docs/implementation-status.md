@@ -52,6 +52,8 @@
 | LLD N3 外部试链接与共享搜索 | 受限输入接入完成 | 真实 LLD 布局回读、自然基线字节复现、热 RX／R 触页改善、最终成本重算及失败保留；不构成完整 SDK／现代 LLD 验收 |
 | 全构建回归与六类模糊检查 | 通过 | Debug／Release／ASan+UBSan 各 36 组；六个 fuzz 入口各 2,000 次，身份与范围见 evidence；未执行 Linux ELF |
 
+| LLD N1 构建导出接入 | 完成 | 全源码 CMake 配置发现并修复 LLDTargets 对桥接库的导出依赖，改为嵌入 object；独立桥接检查仍通过 |
+
 LLD 双系统验收与固定 GNU SDK／真实 Nova 工具链端到端集成仍在实施中；以上检查不构成 Linux 执行或性能结论。
 
 当前构建与源码统计见 [本轮检查记录](evidence/implementation-checks-2026-11-16.json)；源码行数包含空行和注释，核心、测试、工具、适配分别计数，不能把总数视为核心代码量。

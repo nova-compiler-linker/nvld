@@ -34,7 +34,11 @@ def create_patch(llvm_root, nvld_root):
 set(NVLD_N1_ROOT "" CACHE PATH "NVLD source checkout for the N1 experiment")
 if(NVLD_N1_ROOT)
   add_subdirectory("${NVLD_N1_ROOT}/adapters/lld" "${CMAKE_CURRENT_BINARY_DIR}/nvld-n1")
-  target_link_libraries(lldELF PRIVATE nvld_lld_n1)
+  # Embed bridge objects: no extra install/export dependency in upstream LLDTargets.
+  target_sources(lldELF PRIVATE $<TARGET_OBJECTS:nvld_lld_n1>)
+  target_include_directories(lldELF PRIVATE
+    "${NVLD_N1_ROOT}/include" "${NVLD_N1_ROOT}/adapters/lld/n1/include")
+  target_link_libraries(lldELF PRIVATE Threads::Threads)
 endif()
 '''
     # LinkerScript includes the adapter header, so the patched build requires ROOT.
