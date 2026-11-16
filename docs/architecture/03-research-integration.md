@@ -128,7 +128,7 @@ payload 的 schema=1，必需顶层字段为 `schema`、`producer-build`、`poli
 | reference origin | object-key、原 section index、原 relocation ordinal 或显式根键、reason key |
 | diagnostic event | code、severity、稳定 origin key、结构化 message arguments |
 
-复用 support 的 JCS codec，不再为 cache 引入另一套宿主二进制结构序列化。计数／索引均为 JSON 安全整数；可能超出该范围的 ELF u64 属性在 schema 中使用规范小写十六进制字符串，禁止先转 double。字符串以 UTF-8 编码，表引用按已解析 schema 检查范围、计数和资源上限。JCS 的字节开销纳入缓存成本，不预设压缩格式。
+复用 support 的 JCS codec，不再为 cache 引入另一套宿主二进制结构序列化。当前证书 codec 的 payload 上限为 64 MiB、节点上限为 4,000,000，和普通请求的节点预算分开；读写使用相同限制，超限继续完整解析并报告辅助状态。计数／索引均为 JSON 安全整数；可能超出该范围的 ELF u64 属性在 schema 中使用规范小写十六进制字符串，禁止先转 double。字符串以 UTF-8 编码，表引用按已解析 schema 检查范围、计数和资源上限。JCS 的字节开销纳入缓存成本，不预设压缩格式。
 
 final bindings 保存定义来源／COMMON 决定／合成配方身份，不保存 VA、GOT 槽地址、当前 SymbolId 或旧 st_value。源定位通过当前对象及原 relocation ordinal 重建，避免函数体变化后沿用旧错误位置。成功路径中的 warning 也通过 diagnostic-events 按当前 origin 重新格式化，不能因缓存命中而丢掉诊断；影响诊断政策的选项纳入环境键。
 

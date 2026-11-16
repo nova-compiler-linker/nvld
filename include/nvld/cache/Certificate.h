@@ -43,6 +43,10 @@ public:
   const std::string &unsupportedReason() const { return unsupported_; }
   Result<Certificate> finish(const ResolvedLink &link);
 };
+// Certificates contain many small observer records; retain the 64 MiB byte cap.
+inline JsonLimits certificateCodecLimits() {
+  return {64 * 1024 * 1024, 4000000, 16 * 1024 * 1024, 128};
+}
 Result<std::vector<uint8_t>> encodeCertificate(const Certificate &certificate);
 Result<Certificate> decodeCertificate(Bytes bytes);
 Json certificateSymbolState(const SymbolState &state, const std::vector<ObjectKey> &owners);

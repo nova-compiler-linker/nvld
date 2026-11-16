@@ -325,3 +325,8 @@ if(BUILD_TESTING)
     ${CMAKE_CXX_COMPILER} ${NVLD_LLVM_AR} ${NVLD_LLD}
     ${CMAKE_CURRENT_SOURCE_DIR}/adapters/lld/n2/closure.py)
 endif()
+if(BUILD_TESTING)
+  add_executable(nvld-certificate-codec-tests tests/cache/codec.cpp)
+  target_link_libraries(nvld-certificate-codec-tests PRIVATE nvld_core)
+  add_test(NAME cache.codec-budget COMMAND nvld-certificate-codec-tests)
+endif()

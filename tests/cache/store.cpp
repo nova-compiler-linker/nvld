@@ -14,7 +14,9 @@ void run(const char *path) {
   auto current = certificatePath(root / "cache", environment);
   CHECK(current);
   CHECK(loadCertificate(current.value()).status == "absent");
-  auto saved = saveCertificate(current.value(), cert.value(), fixture.store, root / "program");
+  uint64_t written = 0;
+  auto saved =
+      saveCertificate(current.value(), cert.value(), fixture.store, root / "program", &written);
   if (!saved)
     throw std::runtime_error(saved.error().diagnostics[0].message);
   auto snapshot = loadCertificate(current.value());
@@ -22,6 +24,7 @@ void run(const char *path) {
   auto first = readFile(current.value());
   CHECK(first);
   auto oldBytes = first.value().bytes;
+  CHECK(written == oldBytes.size() && written > 48);
   CHECK(saveCertificate(current.value(), cert.value(), fixture.store, root / "program"));
   CHECK(readFile(current.value()).value().bytes == oldBytes);
   auto alias = root / "alias";

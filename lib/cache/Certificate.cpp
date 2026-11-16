@@ -267,10 +267,10 @@ Result<Certificate> CertificateRecorder::finish(const ResolvedLink &link) {
       {"diagnostic-events", Json(Json::Array{})}})};
 }
 Result<std::vector<uint8_t>> encodeCertificate(const Certificate &certificate) {
-  return encodeFrame("NVRCERT1", certificate.payload);
+  return encodeFrame("NVRCERT1", certificate.payload, certificateCodecLimits());
 }
 Result<Certificate> decodeCertificate(Bytes bytes) {
-  auto decoded = decodeFrame(bytes, "NVRCERT1");
+  auto decoded = decodeFrame(bytes, "NVRCERT1", certificateCodecLimits());
   if (!decoded)
     return decoded.error();
   const auto &value = decoded.value();

@@ -15,5 +15,6 @@ Result<void> protectCachePath(const std::filesystem::path &path,
 CacheSnapshot loadCertificate(const std::filesystem::path &path);
 Result<PublishOutcome> saveCertificate(const std::filesystem::path &path,
                                        const Certificate &certificate, const InputStore &inputs,
-                                       const std::filesystem::path &primary);
+                                       const std::filesystem::path &primary,
+                                       uint64_t *writtenBytes = nullptr);
 } // namespace nvld::cache

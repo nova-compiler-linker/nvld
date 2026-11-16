@@ -74,7 +74,8 @@ CacheSnapshot loadCertificate(const std::filesystem::path &path) {
 }
 Result<PublishOutcome> saveCertificate(const std::filesystem::path &path,
                                        const Certificate &certificate, const InputStore &inputs,
-                                       const std::filesystem::path &primary) {
+                                       const std::filesystem::path &primary,
+                                       uint64_t *writtenBytes) {
   auto safe = protectCachePath(path, primary, inputs);
   if (!safe)
     return safe.error();
@@ -95,6 +96,11 @@ Result<PublishOutcome> saveCertificate(const std::filesystem::path &path,
   done = file.value().write(0, Bytes(bytes.value()));
   if (!done)
     return done.error();
-  return file.value().publish(0644);
+  auto published = file.value().publish(0644);
+  if (!published)
+    return published.error();
+  if (writtenBytes)
+    *writtenBytes = bytes.value().size();
+  return published;
 }
 } // namespace nvld::cache

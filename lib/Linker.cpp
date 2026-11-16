@@ -326,8 +326,9 @@ class Session {
     // Publication is the commit point. Auxiliary failures remain warnings.
     if (certificate_ && cachePath_ &&
         (optimization.cache == CacheMode::ReadWrite || optimization.cache == CacheMode::Refresh)) {
-      auto saved = cache::saveCertificate(*cachePath_, *certificate_, inputs_->store,
-                                          loaded_->request.output);
+      auto saved =
+          cache::saveCertificate(*cachePath_, *certificate_, inputs_->store,
+                                 loaded_->request.output, &result_.statistics.certificateBytes);
       if (!saved)
         auxiliaryWarning(saved.error());
       else if (!saved.value().directorySynced)
