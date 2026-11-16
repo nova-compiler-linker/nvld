@@ -1,0 +1,2 @@
+# Unified diff context lines legitimately consist of one space.
+adapters/lld/patches/*.patch -whitespace

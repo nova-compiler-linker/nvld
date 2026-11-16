@@ -1,0 +1,7 @@
+{
+  "commit": "8345985565b9c9eb8bc9199eac2242dc5af1acbc",
+  "files": {
+    "lld/ELF/LinkerScript.cpp": "3b4e159ff79a6cb646f0f8df191511c0237af613b54b2de73066fce0c2faf664",
+    "lld/ELF/CMakeLists.txt": "47984d425c4aab8085b2d907fca3688518b84e73021f22dddbbdc30e021189fd"
+  }
+}
