@@ -344,7 +344,8 @@ if(BUILD_TESTING)
   add_test(NAME driver.runtime-interface COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/driver/run_runtime_interface.py
     ${CMAKE_CXX_COMPILER} ${NVLD_LLVM_AR} ${NVLD_LLVM_NM}
-    $<TARGET_FILE:nvld-sdk-bind> ${CMAKE_CURRENT_SOURCE_DIR}/tools/runtime-interface.py)
+    $<TARGET_FILE:nvld-sdk-bind> ${CMAKE_CURRENT_SOURCE_DIR}/tools/runtime-interface.py
+    $<TARGET_FILE:nvld-object-bind-tests> $<TARGET_FILE:nvld-object-bind>)
 endif()
 if(BUILD_TESTING)
   add_executable(nvld-json-equal-tests tests/support/json-equal.cpp)

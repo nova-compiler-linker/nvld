@@ -4,7 +4,7 @@ import pathlib
 import subprocess
 import sys
 import tempfile
-clang, ar, nm, binder, generator = sys.argv[1:]
+clang, ar, nm, binder, generator, object_test, object_binder = sys.argv[1:]
 with tempfile.TemporaryDirectory(prefix='nvld-runtime-interface-') as temporary:
     root=pathlib.Path(temporary)
     include=root/'include/nvc/runtime';include.mkdir(parents=True)
@@ -57,6 +57,33 @@ void __nova_exit(std::int32_t status);
     result=subprocess.run([binder,str(config),str(bound)],text=True,capture_output=True)
     assert result.returncode==0,(result.stdout,result.stderr)
     assert len(json.loads(bound.read_text())['provides'])==3
+    # Compiler declarations consume only explicitly verified Runtime providers.
+    app=root/'app.s';app_obj=root/'app.o';record=root/'record.json'
+    app.write_text('.text\n'+''.join('.globl '+n+'\n.type '+n+',@function\n'+n+': ret\n' for n in ['main','_NV4demo3app4main_vE']))
+    subprocess.run([clang,'--target=x86_64-unknown-linux-gnu','-c',str(app),'-o',str(app_obj)],check=True)
+    subprocess.run([object_test,str(app_obj),str(record)],check=True)
+    declarations=json.loads(record.read_text())
+    declarations['extensions']['nvc-2.0-static-link']['runtime-requirements']=[
+        {'symbol':'__nova_rt_v1_poll','physical':poll}]
+    record.write_text(json.dumps(declarations));bound_obj=root/'bound.o'
+    command=[object_binder,'--declarations','--runtime-interface',str(output),str(app_obj),str(record)]
+    result=subprocess.run([*command,str(bound_obj)],text=True,capture_output=True)
+    assert result.returncode==0,(result.stdout,result.stderr)
+    old=bound_obj.read_bytes()
+    # A different physical call signature must fail without replacing the object.
+    declarations['extensions']['nvc-2.0-static-link']['runtime-requirements'][0]['physical']={'params':[],'result':{'type':'void','attributes':[]}}
+    record.write_text(json.dumps(declarations))
+    assert subprocess.run([*command,str(bound_obj)],capture_output=True).returncode==4
+    assert bound_obj.read_bytes()==old
+    # Archive snapshots are verified even when the requested interface is valid.
+    declarations['extensions']['nvc-2.0-static-link']['runtime-requirements'][0]['physical']=poll
+    record.write_text(json.dumps(declarations))
+    archive_bytes=archive.read_bytes();archive.write_bytes(archive_bytes+b'changed')
+    assert subprocess.run([*command,str(bound_obj)],capture_output=True).returncode==4
+    assert bound_obj.read_bytes()==old
+    archive.write_bytes(archive_bytes)
+    assert subprocess.run([*command,str(archive)],capture_output=True).returncode==2
+    assert archive.read_bytes()==archive_bytes
     before=output.read_bytes()
     assert generate()['success'] and output.read_bytes()==before
     assert not generate(2,archive)['success']

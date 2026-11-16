@@ -136,12 +136,17 @@ Result<Json> entityDeclaration(const Json &input) {
   return result;
 }
 } // namespace
-Result<Record> materializeRecordDeclarations(const Json &input) {
+Result<Record> materializeRecordDeclarations(const Json &input, const Json *runtimeProviders) {
   auto size = jsonEncodedSize(input);
   if (!size)
     return size.error();
   if (!input.isObject())
     return bad("record declarations must be an object");
+  if (runtimeProviders) {
+    auto valid = jsonEncodedSize(*runtimeProviders);
+    if (!valid)
+      return valid.error();
+  }
   Json result = input;
   std::set<std::string> provided;
   for (auto key : {"provides", "needs"}) {
@@ -159,10 +164,11 @@ Result<Record> materializeRecordDeclarations(const Json &input) {
     }
     result = replace(result, key, Json(std::move(output)));
   }
-  const auto *extensions = result.get("extensions");
-  if (!extensions || !extensions->isObject())
+  const auto *extensionField = result.get("extensions");
+  if (!extensionField || !extensionField->isObject())
     return bad("ABI declarations lack extensions");
-  const auto *specific = extensions->get("nvc-2.0-static-link");
+  Json extensions = *extensionField;
+  const auto *specific = extensions.get("nvc-2.0-static-link");
   if (!specific || !specific->isObject())
     return bad("ABI declarations lack static-link extension");
   Json extension = *specific;
@@ -190,8 +196,73 @@ Result<Record> materializeRecordDeclarations(const Json &input) {
     }
     extension = replace(extension, "uses", Json(std::move(output)));
   }
-  result = replace(result, "extensions",
-                   replace(*extensions, "nvc-2.0-static-link", std::move(extension)));
+  result = replace(result, "extensions", replace(extensions, "nvc-2.0-static-link", extension));
+  auto requirements = extension.get("runtime-requirements");
+  if (requirements) {
+    if (!requirements->isArray())
+      return bad("runtime-requirements must be an array");
+    if (!requirements->array().empty() && (!runtimeProviders || !runtimeProviders->isArray()))
+      return bad("Runtime requirements require explicit checked interface providers");
+    Json::Array needs = result.get("needs")->array();
+    Json::Array uses = extension.get("uses") ? extension.get("uses")->array() : Json::Array{};
+    for (const auto &requirement : requirements->array()) {
+      auto keys = rejectUnknownKeys(requirement, {"symbol", "physical", "location"});
+      auto symbol = jsonString(requirement, "symbol");
+      auto physical = requirement.get("physical");
+      if (!keys || !symbol || !physical)
+        return bad("invalid Runtime requirement");
+      auto valid = validatePhysicalSignature(*physical);
+      if (!valid)
+        return valid.error();
+      std::optional<Json> selected;
+      for (const auto &provider : runtimeProviders->array()) {
+        if (!provider.isObject())
+          return bad("invalid Runtime provider row");
+        Json::Object fields;
+        for (const auto &field : provider.object())
+          if (field.first != "archive")
+            fields.push_back(field);
+        Json entity(std::move(fields));
+        auto parsed = parseEntity(entity);
+        if (!parsed)
+          return parsed.error();
+        if (parsed.value().kind != EntityKind::Runtime || !parsed.value().symbol ||
+            *parsed.value().symbol != symbol.value())
+          continue;
+        if (selected)
+          return bad("ambiguous Runtime interface provider");
+        auto same = equalJson(*physical, *parsed.value().contract.get("physical"));
+        if (!same || !same.value())
+          return bad("Runtime call physical ABI differs from shared interface: " + symbol.value());
+        selected = std::move(entity);
+      }
+      if (!selected)
+        return bad("Runtime symbol absent from explicit interface: " + symbol.value());
+      bool present = false;
+      for (const auto &need : needs)
+        if (need.get("id")->string() == selected->get("id")->string()) {
+          auto same = equalJson(need, *selected);
+          if (!same || !same.value())
+            return bad("Runtime requirement disagrees with existing entity need");
+          present = true;
+        }
+      if (!present)
+        needs.push_back(*selected);
+      uses.emplace_back(Json::Object{
+          {"id", *selected->get("id")},
+          {"operation", "direct-call"},
+          {"member", Json()},
+          {"location", requirement.get("location") ? *requirement.get("location") : Json()}});
+    }
+    result = replace(result, "needs", Json(std::move(needs)));
+    extension = replace(extension, "uses", Json(std::move(uses)));
+    Json::Object fields;
+    for (const auto &field : extension.object())
+      if (field.first != "runtime-requirements")
+        fields.push_back(field);
+    extension = Json(std::move(fields));
+    result = replace(result, "extensions", replace(extensions, "nvc-2.0-static-link", extension));
+  }
   return parseRecord(result);
 }
 } // namespace nvld::nova

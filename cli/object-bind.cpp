@@ -5,13 +5,28 @@ using namespace nvld;
 int main(int argc, char **argv) {
   try {
     auto run = [&]() -> Result<Json> {
-      const bool declarations = argc == 5 && std::string(argv[1]) == "--declarations";
-      const int base = declarations ? 2 : 1;
+      bool declarations = false;
+      int base = 1;
+      auto cwd = std::filesystem::current_path();
+      std::optional<std::filesystem::path> runtimeInterface;
+      while (base < argc && std::string(argv[base]).substr(0, 2) == "--") {
+        std::string option = argv[base++];
+        if (option == "--declarations" && !declarations)
+          declarations = true;
+        else if (option == "--runtime-interface" && !runtimeInterface && base < argc) {
+          auto path = absolutePath(cwd, argv[base++]);
+          if (!path)
+            return path.error();
+          runtimeInterface = std::move(path.value());
+        } else
+          return fail("NOVA-L-COMMAND-LINE", "unknown or repeated object binding option: " + option,
+                      FailureClass::Request);
+      }
       if (argc != base + 3)
         return fail("NOVA-L-COMMAND-LINE",
-                    "usage: nvld-object-bind [--declarations] INPUT.o RECORD.json OUTPUT.o",
+                    "usage: nvld-object-bind [--declarations] [--runtime-interface FILE] INPUT.o "
+                    "RECORD.json OUTPUT.o",
                     FailureClass::Request);
-      auto cwd = std::filesystem::current_path();
       auto input = absolutePath(cwd, argv[base]), record = absolutePath(cwd, argv[base + 1]),
            output = absolutePath(cwd, argv[base + 2]);
       if (!input)
@@ -21,7 +36,7 @@ int main(int argc, char **argv) {
       if (!output)
         return output.error();
       auto result = writeBoundObject(input.value(), record.value(), output.value(),
-                                     uint64_t{1} << 32, declarations);
+                                     uint64_t{1} << 32, declarations, runtimeInterface);
       if (!result)
         return result.error();
       return Json(Json::Object{{"schema", int64_t{1}},

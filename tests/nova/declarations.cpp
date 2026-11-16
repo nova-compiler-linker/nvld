@@ -69,6 +69,43 @@ void run() {
       replace(layoutDraft, "contract", replace(contract, "slots", Json(Json::Array{wrongSlot})));
   CHECK(!nova::materializeRecordDeclarations(
       replace(declarations, "needs", Json(Json::Array{wrongLayout}))));
+  auto runtimeIdentity =
+      replace(*fixture::function("__nova_rt_v1_test", "nova", "runtime", "test").get("identity"),
+              "kind", "runtime");
+  auto runtime =
+      fixture::entity(runtimeIdentity, *fixture::function("__nova_rt_v1_test").get("contract"));
+  Json providers(Json::Array{runtime});
+  auto runtimeExtension =
+      replace(extension, "runtime-requirements",
+              Json(Json::Array{
+                  Json(Json::Object{{"symbol", "__nova_rt_v1_test"},
+                                    {"physical", *runtime.get("contract")->get("physical")}})}));
+  auto withRuntime =
+      replace(declarations, "extensions",
+              replace(*declarations.get("extensions"), "nvc-2.0-static-link", runtimeExtension));
+  CHECK(!nova::materializeRecordDeclarations(withRuntime));
+  auto runtimeRecord = nova::materializeRecordDeclarations(withRuntime, &providers);
+  CHECK(runtimeRecord && runtimeRecord.value().needs.size() == 2 &&
+        runtimeRecord.value().uses.size() == 2);
+  CHECK(!runtimeRecord.value()
+             .payload.get("extensions")
+             ->get("nvc-2.0-static-link")
+             ->get("runtime-requirements"));
+  Json ambiguous(Json::Array{runtime, runtime});
+  CHECK(!nova::materializeRecordDeclarations(withRuntime, &ambiguous));
+  Json invalidProviders(Json::Array{Json(int64_t{1})});
+  CHECK(!nova::materializeRecordDeclarations(withRuntime, &invalidProviders));
+  auto physical = replace(*runtime.get("contract")->get("physical"), "result",
+                          Json(Json::Object{{"type", "i64"}, {"attributes", Json::Array{}}}));
+  auto wrongRuntimeExtension =
+      replace(runtimeExtension, "runtime-requirements",
+              Json(Json::Array{
+                  Json(Json::Object{{"symbol", "__nova_rt_v1_test"}, {"physical", physical}})}));
+  CHECK(!nova::materializeRecordDeclarations(
+      replace(
+          declarations, "extensions",
+          replace(*declarations.get("extensions"), "nvc-2.0-static-link", wrongRuntimeExtension)),
+      &providers));
   auto duplicate = declarations.object();
   duplicate.push_back(duplicate[0]);
   CHECK(!nova::materializeRecordDeclarations(Json(std::move(duplicate))));

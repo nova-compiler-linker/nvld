@@ -8,9 +8,9 @@ struct BoundObjectFile {
   bool alreadyBound = false;
   PublishOutcome outcome;
 };
-Result<BoundObjectFile> writeBoundObject(const std::filesystem::path &objectPath,
-                                         const std::filesystem::path &recordPath,
-                                         const std::filesystem::path &outputPath,
-                                         uint64_t maxBytes = uint64_t{1} << 32,
-                                         bool declarations = false);
+Result<BoundObjectFile>
+writeBoundObject(const std::filesystem::path &objectPath, const std::filesystem::path &recordPath,
+                 const std::filesystem::path &outputPath, uint64_t maxBytes = uint64_t{1} << 32,
+                 bool declarations = false,
+                 const std::optional<std::filesystem::path> &runtimeInterface = {});
 } // namespace nvld
