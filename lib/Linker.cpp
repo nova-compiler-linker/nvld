@@ -44,7 +44,7 @@ class Session {
     auto absolute = std::filesystem::absolute(path, error);
     if (error)
       return fail("NOVA-L-PATH", error.message(), FailureClass::Request, Phase::Request);
-    auto file = readFile(absolute.lexically_normal(), 16 * 1024 * 1024);
+    auto file = readInput(options_.inputs, absolute.lexically_normal(), 16 * 1024 * 1024);
     if (!file) {
       auto failure = file.error();
       failure.category = FailureClass::Request;
@@ -59,7 +59,7 @@ class Session {
     auto id = json.value().get("request-id");
     if (id && id->isString())
       result_.requestId = id->string();
-    auto request = loadRequestJson(json.value());
+    auto request = loadRequestJson(json.value(), options_.inputs);
     if (!request)
       return request.error();
     request.value().requestSnapshot = std::move(file.value());
@@ -74,7 +74,7 @@ class Session {
     auto valid = validateSdk(loaded_->request, loaded_->sdk);
     if (!valid)
       return valid;
-    auto inputs = snapshotInputs(*loaded_, options_.inputBudget);
+    auto inputs = snapshotInputs(*loaded_, options_.inputBudget, options_.inputs);
     if (!inputs)
       return inputs.error();
     inputs_ = std::move(inputs.value());
@@ -308,7 +308,7 @@ class Session {
     {
       TraceRecorder::Scope timer(trace_, Phase::Publish);
       auto published = publishImage(resources.value(), image.value(), artifact.value(),
-                                    inputs_->store, loaded_->request.output);
+                                    inputs_->store, loaded_->request.output, options_.outputs);
       if (!published)
         return published.error();
       result_.primary = std::move(published.value());

@@ -6,6 +6,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(NVLD_SANITIZE "Enable address and undefined behavior sanitizers" OFF)
 find_package(Threads REQUIRED)
 add_library(nvld_support
+  lib/support/Io.cpp
   lib/support/File.cpp
   lib/support/Frame.cpp
   lib/support/TaskExecutor.cpp
@@ -223,3 +224,9 @@ install(TARGETS nvld-sdk-inspect RUNTIME DESTINATION bin)
 add_executable(nvld-sdk-bind cli/sdk-bind.cpp)
 target_link_libraries(nvld-sdk-bind PRIVATE nvld_core)
 install(TARGETS nvld-sdk-bind RUNTIME DESTINATION bin)
+
+if(BUILD_TESTING)
+  add_executable(nvld-provider-tests tests/support/providers.cpp)
+  target_link_libraries(nvld-provider-tests PRIVATE nvld_support)
+  add_test(NAME support.providers COMMAND nvld-provider-tests)
+endif()

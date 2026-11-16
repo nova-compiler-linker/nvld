@@ -1,4 +1,5 @@
 #include "nvld/driver/Request.h"
+#include "nvld/support/Io.h"
 #include <algorithm>
 #include <set>
 namespace nvld {
@@ -391,11 +392,11 @@ Result<NormalizedRequest> normalizeRequest(const Json &value) {
   }
   return result;
 }
-static Result<LoadedRequest> loadRequestImpl(const Json &json) {
+static Result<LoadedRequest> loadRequestImpl(const Json &json, InputProvider *provider) {
   auto request = normalizeRequest(json);
   if (!request)
     return request.error();
-  auto sdkFile = readFile(request.value().sdk.path, 64 * 1024 * 1024);
+  auto sdkFile = readInput(provider, request.value().sdk.path, 64 * 1024 * 1024);
   if (!sdkFile)
     return sdkFile.error();
   if (sdkFile.value().digest != request.value().sdk.digest)
@@ -412,8 +413,8 @@ static Result<LoadedRequest> loadRequestImpl(const Json &json) {
   return LoadedRequest{
       std::move(request.value()), std::move(sdk.value()), std::move(sdkFile.value()), {}};
 }
-Result<LoadedRequest> loadRequestJson(const Json &value) {
-  auto result = loadRequestImpl(value);
+Result<LoadedRequest> loadRequestJson(const Json &value, InputProvider *provider) {
+  auto result = loadRequestImpl(value, provider);
   if (!result) {
     auto error = result.error();
     if (error.category != FailureClass::Resource)

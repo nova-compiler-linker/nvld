@@ -165,8 +165,9 @@ Result<void> AtomicFile::write(uint64_t offset, Bytes bytes) {
   return {};
 }
 Result<std::vector<uint8_t>> AtomicFile::read(uint64_t maxBytes) const {
-  if (fd_ < 0)
-    return fail("NOVA-L-OUTPUT", "closed output transaction", FailureClass::Output, Phase::Write);
+  if (fd_ < 0 || published_)
+    return fail("NOVA-L-OUTPUT", "closed or published output transaction", FailureClass::Output,
+                Phase::Write);
   struct stat info{};
   if (::fstat(fd_, &info) < 0)
     return ioError("stat output", temporary_, FailureClass::Output);

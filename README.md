@@ -103,4 +103,6 @@ python3 tools/probe_novelty.py \
 
 宿主实现采用 C++17，独立 `nvld_core`，不链接 LLVM／LLD 库。完整系统按编码规格的 I0–I7 依赖顺序实施，核心代码预算约 25k 行，测试、采集工具与 LLD 适配另计。
 
+嵌入方可使用 [Linker.h](include/nvld/Linker.h) 的同步 API，并通过 `LinkOptions.inputs/outputs` 提供借用的 I/O provider。`MemoryFileSystem` 支持完全在内存中的请求、SDK、对象和主产物；可选缓存／map／trace 文件仍使用明确指定的文件系统路径，内存调用可直接消费返回的 trace。provider 的生命周期必须覆盖整个调用。
+
 三项机制与普通核心的执行关系为：N2 解析或恢复 → 当前 Nova ABI 检查 → 资源与大小冻结 → N3 合法排序 → N1 定址 → 当前重定位与 ELF 发布。阶段检查服务于同一个完整交付。

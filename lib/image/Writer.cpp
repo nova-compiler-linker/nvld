@@ -288,22 +288,22 @@ Result<ImageArtifact> buildImage(const ResourcePlan &resources, const ImageLayou
 }
 Result<PublishedImage> publishImage(const ResourcePlan &resources, const ImageLayout &layout,
                                     const ImageArtifact &artifact, const InputStore &inputs,
-                                    const std::filesystem::path &output) {
+                                    const std::filesystem::path &output, OutputProvider *provider) {
   auto safe = inputs.protectOutput(output);
   if (!safe)
     return safe.error();
   if (sha256(Bytes(artifact.bytes)) != artifact.digest)
     return bad("artifact changed after verification");
-  auto file = AtomicFile::create(output);
+  auto file = createOutput(provider, output);
   if (!file)
     return file.error();
-  auto done = file.value().resize(artifact.bytes.size());
+  auto done = file.value()->resize(artifact.bytes.size());
   if (!done)
     return done.error();
-  done = file.value().write(0, Bytes(artifact.bytes));
+  done = file.value()->write(0, Bytes(artifact.bytes));
   if (!done)
     return done.error();
-  auto reread = file.value().read(artifact.bytes.size());
+  auto reread = file.value()->read(artifact.bytes.size());
   if (!reread)
     return reread.error();
   if (sha256(Bytes(reread.value())) != artifact.digest)
@@ -319,12 +319,12 @@ Result<PublishedImage> publishImage(const ResourcePlan &resources, const ImageLa
                         artifact.bytes.size(),
                         {false, "output published; directory sync result unavailable"}};
   try {
-    auto published = file.value().publish(0755);
+    auto published = file.value()->publish(0755);
     if (!published)
       return published.error();
     result.outcome = std::move(published.value());
   } catch (...) {
-    if (!file.value().published())
+    if (!file.value()->published())
       throw;
   }
   return result;

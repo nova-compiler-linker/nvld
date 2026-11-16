@@ -1,6 +1,7 @@
 #pragma once
 #include "nvld/driver/Request.h"
 #include "nvld/support/Ids.h"
+#include "nvld/support/Io.h"
 #include <map>
 #include <memory>
 namespace nvld {
@@ -12,9 +13,11 @@ class InputStore {
   std::vector<std::unique_ptr<Snapshot>> snapshots_;
   std::map<std::pair<uint64_t, uint64_t>, SnapshotId> identities_;
   uint64_t totalBytes_ = 0, budget_;
+  InputProvider *provider_;
 
 public:
-  explicit InputStore(uint64_t budget = uint64_t(8) << 30) : budget_(budget) {}
+  explicit InputStore(uint64_t budget = uint64_t(8) << 30, InputProvider *provider = nullptr)
+      : budget_(budget), provider_(provider) {}
   InputStore(InputStore &&) = default;
   InputStore &operator=(InputStore &&) = default;
   Result<SnapshotId> adopt(FileContents file, const std::optional<Digest> &expected = {});
@@ -44,6 +47,7 @@ struct SnapshottedInputs {
   InputStore store;
   InputGraph graph;
 };
-Result<SnapshottedInputs> snapshotInputs(const LoadedRequest &request, uint64_t budget = uint64_t(8)
-                                                                                         << 30);
+Result<SnapshottedInputs> snapshotInputs(const LoadedRequest &request,
+                                         uint64_t budget = uint64_t(8) << 30,
+                                         InputProvider *provider = nullptr);
 } // namespace nvld

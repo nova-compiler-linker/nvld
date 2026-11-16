@@ -17,5 +17,6 @@ struct PublishedImage {
 };
 Result<PublishedImage> publishImage(const ResourcePlan &resources, const ImageLayout &layout,
                                     const ImageArtifact &artifact, const InputStore &inputs,
-                                    const std::filesystem::path &output);
+                                    const std::filesystem::path &output,
+                                    OutputProvider *provider = nullptr);
 } // namespace nvld

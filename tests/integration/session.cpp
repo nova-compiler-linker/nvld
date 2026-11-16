@@ -19,6 +19,64 @@ void emit(const std::filesystem::path &root) {
   record(root / "lib.abi", fixture::record({helper, fixture::layout()}, {}, false, "lib"));
   record(root / "lib-bad.abi", fixture::record({helper, fixture::layout(8)}, {}, false, "lib"));
 }
+Json replaced(const Json &json, const std::string &key, Json value) {
+  auto fields = json.object();
+  for (auto &field : fields)
+    if (field.first == key) {
+      field.second = std::move(value);
+      return Json(std::move(fields));
+    }
+  fields.emplace_back(key, std::move(value));
+  return Json(std::move(fields));
+}
+void memoryLink(const std::filesystem::path &root) {
+  MemoryFileSystem files;
+  for (const auto &name : {"sdk.json", "crt.o", "app.o", "lib.o", "native.a"}) {
+    auto file = readFile(root / name);
+    CHECK(file);
+    CHECK(files.put(std::filesystem::path("/virtual") / name, std::move(file.value().bytes)));
+  }
+  auto source = readFile(root / "request.json");
+  CHECK(source);
+  auto json = parseJson(Bytes(source.value().bytes).text());
+  CHECK(json);
+  auto request = replaced(json.value(), "base-dir", Json("/virtual"));
+  auto extension = *request.get("extensions");
+  auto local = *extension.get("nvc-2.0-static-link");
+  local = replaced(
+      local, "optimizations",
+      Json(Json::Object{{"alignment-scan", Json(Json::Object{{"mode", Json("on")},
+                                                             {"block-size", Json(int64_t{1})}})}}));
+  request = replaced(request, "extensions", replaced(extension, "nvc-2.0-static-link", local));
+  auto text = canonicalJson(request);
+  CHECK(text);
+  std::vector<uint8_t> bytes(text.value().begin(), text.value().end());
+  CHECK(files.put("/virtual/request.json", std::move(bytes)));
+  LinkOptions options;
+  options.inputs = &files;
+  options.outputs = &files;
+  options.threads = 2;
+  auto result = link("/virtual/request.json", options);
+  if (!result.ok())
+    throw std::runtime_error(result.diagnostics[0].message);
+  auto executable = files.read("/virtual/program", 1 << 20);
+  CHECK(executable && inspectImage(Bytes(executable.value().bytes)));
+  CHECK(files.mode("/virtual/program").value() == 0755);
+  CHECK(result.primary->digest == executable.value().digest &&
+        result.statistics.cacheStatus == "off");
+  CHECK(files.alias("/virtual/alias-of-app", "/virtual/app.o"));
+  auto aliased =
+      replaced(request, "outputs", Json(Json::Object{{"primary", Json("alias-of-app")}}));
+  auto encoded = canonicalJson(aliased);
+  CHECK(encoded);
+  CHECK(files.put("/virtual/alias-request.json",
+                  std::vector<uint8_t>(encoded.value().begin(), encoded.value().end())));
+  auto rejected = link("/virtual/alias-request.json", options);
+  CHECK(!rejected.ok() && rejected.exitCode() == 2);
+  CHECK(files.read("/virtual/program", 1 << 20).value().digest == result.primary->digest);
+  auto baseline = readFile(root / "program");
+  CHECK(baseline && baseline.value().bytes == executable.value().bytes);
+}
 void run(const std::filesystem::path &root) {
   LinkOptions options;
   options.mapPath = root / "map.json";
@@ -44,6 +102,7 @@ void run(const std::filesystem::path &root) {
   CHECK(inventory.value().report.get("scope")->string() == "all-sdk-members");
   auto old = readFile(root / "program");
   CHECK(old);
+  memoryLink(root);
   auto second = link(root / "request.json", options);
   CHECK(second.ok() && second.statistics.cacheStatus == "hit");
   CHECK(second.statistics.cacheSkipped == 1 &&

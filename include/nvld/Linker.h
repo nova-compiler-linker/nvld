@@ -3,6 +3,8 @@
 namespace nvld {
 struct LinkOptions {
   unsigned threads = 0;
+  InputProvider *inputs = nullptr;
+  OutputProvider *outputs = nullptr;
   uint64_t inputBudget = uint64_t{8} << 30, outputBudget = uint64_t{8} << 30;
   const CancellationToken *cancellation = nullptr;
   std::optional<std::filesystem::path> mapPath, tracePath;

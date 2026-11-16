@@ -27,7 +27,7 @@ Result<SnapshotId> InputStore::adopt(FileContents file, const std::optional<Dige
   return id;
 }
 Result<SnapshotId> InputStore::load(const FileSpec &file) {
-  auto id = fileIdentity(file.path);
+  auto id = inputIdentity(provider_, file.path);
   if (!id)
     return id.error();
   if (id.value()) {
@@ -39,13 +39,13 @@ Result<SnapshotId> InputStore::load(const FileSpec &file) {
       return found->second;
     }
   }
-  auto contents = readFile(file.path, budget_ - totalBytes_);
+  auto contents = readInput(provider_, file.path, budget_ - totalBytes_);
   if (!contents)
     return contents.error();
   return adopt(std::move(contents.value()), file.digest);
 }
 Result<void> InputStore::protectOutput(const std::filesystem::path &path) const {
-  auto output = fileIdentity(path);
+  auto output = inputIdentity(provider_, path);
   if (!output)
     return output.error();
   if (output.value() && identities_.count({output.value()->device, output.value()->inode}))
@@ -57,8 +57,9 @@ Result<void> InputStore::protectOutput(const std::filesystem::path &path) const 
                   Phase::Request);
   return {};
 }
-Result<SnapshottedInputs> snapshotInputs(const LoadedRequest &request, uint64_t budget) {
-  SnapshottedInputs result{InputStore(budget), {}};
+Result<SnapshottedInputs> snapshotInputs(const LoadedRequest &request, uint64_t budget,
+                                         InputProvider *provider) {
+  SnapshottedInputs result{InputStore(budget, provider), {}};
   auto sdk = result.store.adopt(request.sdkSnapshot, request.request.sdk.digest);
   if (!sdk)
     return sdk.error();
