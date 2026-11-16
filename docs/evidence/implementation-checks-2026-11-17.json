@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "scope": "implementation-correctness-checks-not-performance",
+  "source-base-commit": "3de04a45304fdbc446ee96c0d24e1b8afce23449",
+  "platform": "macOS-26.6-arm64-arm-64bit",
+  "target": "x86_64-unknown-linux-gnu",
+  "target-execution": false,
+  "source-line-count": {
+    "core": {
+      "files": 126,
+      "physical-lines": 15994
+    },
+    "tests": {
+      "files": 70,
+      "physical-lines": 4367
+    },
+    "tools": {
+      "files": 5,
+      "physical-lines": 896
+    },
+    "lld-adapters": {
+      "files": 7,
+      "physical-lines": 1070
+    }
+  },
+  "source-total-physical-lines": 22327,
+  "line-count-policy": "physical source lines including blanks/comments in .h/.cpp/.inc/.py/.def; core excludes tests/tools/adapters; NVC delta counted separately",
+  "checks": [
+    {
+      "preset": "clang-debug",
+      "tests": 45,
+      "failures": 0,
+      "total-seconds": 17.58,
+      "log-sha256": "ecb4a2c966af7afffdcd05f267f713d80009d8632b8d1bc5f9d62d7f2659e276",
+      "nvld-sha256": "315cf32fb744fc2a41da0c20276fca35d7c08cf7b55c27a450d4fd4ebf91f46b",
+      "compiler-link-sha256": "19ca3f7a9254e75b2f95bea776b131b8ada94b3e67b49e85a3d875680b4ad3ac"
+    },
+    {
+      "preset": "clang-release",
+      "tests": 45,
+      "failures": 0,
+      "total-seconds": 9.85,
+      "log-sha256": "d2c66966907ece56e82872952b3dc0e27dff1a0325561cf9463724c6934bea7b",
+      "nvld-sha256": "6ffe85ca2090a36a08a416b46031dac6d636e97426a328d9025471689be956f9",
+      "compiler-link-sha256": "fd4337a9e6282531283aa339aa8ac3c40bb9b8ed512296c655f1dc96d9bab08b"
+    },
+    {
+      "preset": "clang-sanitize",
+      "tests": 45,
+      "failures": 0,
+      "total-seconds": 31.42,
+      "log-sha256": "b32be3a75427858ea3e37f7c3721c47fe711323c957af63be281c389889d0fc9",
+      "nvld-sha256": "d7000bfaa675f358514ea17d870cf3cbe1000582b0adfb41d8a0326d6fded60e",
+      "compiler-link-sha256": "a44700fe04e0a7f812c5fc7d6303a73d2036fd108f64b762ba5e2aeb69d79f0e"
+    }
+  ],
+  "nvc": {
+    "source-commit": "954de1bff3afd591db345e73bd1e9721fdac7405",
+    "tests": 21,
+    "failures": 0,
+    "nvld-integration-binary-sha256": "a223a23573b4e54b5e0f53ecad20bcc7be209e840834f5f6a43382ccb95098d5",
+    "source-delta-base": "86d99a1",
+    "source-physical-lines-added": 912,
+    "source-physical-lines-removed": 25,
+    "source-net-lines-added": 887
+  },
+  "real-toolchain-evidence": "nvc-toolchain-checks-2026-11-17.json",
+  "gnu-runtime-evidence": "gnu-runtime-checks-2026-11-17.json",
+  "fuzz-evidence": "fuzz-checks-2026-11-17.json",
+  "pending": [
+    "Linux target execution",
+    "LLD internal fine-grained N2 integration",
+    "formal benchmark",
+    "size baseline and optimization",
+    "Windows/macOS/Ubuntu releases, source-build packaging and CI/CD"
+  ]
+}

@@ -2,7 +2,7 @@
 
 NVLD 是 Nova 工具链的静态链接器项目。目标是将独立编译的 Nova 模块、原生对象和固定 GNU SDK 链接为 Linux x86-64 静态 ELF，并在链接阶段检查跨模块 ABI。
 
-**当前状态：已实现可构建的 `nvld` 和从 schema 1 请求到静态 ELF 发布的自研链路。** 当前检查覆盖 Nova ABI、真实 ELF／归档、TLS／IFUNC／EH、N1、N2 证书回放及 N3 联合排序。固定 GNU SDK、真实 Runtime／`uni`／C++ `math`、LLD N2、完整 LLD 集成及 Linux 执行／性能验收仍在推进；合成 SDK 测试不能替代这些验收。
+**当前状态：已实现可构建的 `nvld` 和从 schema 1 请求到静态 ELF 发布的自研链路。** 固定 GNU SDK、真实 Runtime／C++ math、NVC `--emit=exe` 的跨目标联合链接已经接通，覆盖 Nova ABI、TLS／IFUNC／EH、N1／N2／N3 和失败保留。固定源码完整 LLD 的 N1 对照已通过；LLD N2 当前为保守外部闭包证书，内部细粒度接入仍未完成；N3 为受限外部试链接路径。Linux 目标执行及正式性能验收仍待完成。
 
 ## 目标
 
@@ -51,6 +51,8 @@ tools/                        探针与交接工具
 
 模块状态和检查范围见 [实现记录](docs/implementation-status.md)。
 
+当前 NVLD 自有源码共 22,327 行，其中核心 15,994 行，测试 4,367 行，工具 896 行，LLD 适配 1,070 行；按含注释／空行的物理源码行统计。NVC 本轮联调另净增 887 行，单独计数。构建与计数口径见 [检查记录](docs/evidence/implementation-checks-2026-11-17.json)。
+
 ## 构建已实现模块
 
 需要 CMake 3.21+ 和支持 C++17 的 Clang。
@@ -87,6 +89,8 @@ build/debug/nvld --request /absolute/path/link.json \
 
 地址样本可通过 `nvld-profile-import MAP.json SAMPLES.json PROFILE.json` 还原成 N3 输入；格式和未归属区间政策见 [采集交接](docs/profile-import.md)。
 
+NVC 的实际源码、共享 math 接口、持久对象目录与 N2 命中检查见 [真实工具链联合检查](docs/nvc-toolchain.md)。
+
 优化配置放在请求的 `extensions.nvc-2.0-static-link.optimizations`。N1 比较自己的顺序基线；N2 验证有序归档、强弱／COMMON、COMDAT、归档组和 TLS 规范化的当前读取；TLS 改写对象额外绑定控制字节，未覆盖或资源不足时明确走完整解析；N3 需要绑定当前对象摘要的 profile。当前没有真实性能收益结论。
 
 ## 运行已有探针
@@ -108,7 +112,7 @@ python3 tools/probe_novelty.py \
 
 宿主实现采用 C++17，独立 `nvld_core`，不链接 LLVM／LLD 库。完整系统按编码规格的 I0–I7 依赖顺序实施，核心代码预算约 25k 行，测试、采集工具与 LLD 适配另计。
 
-LLD 研究路径已有 [N1 桥接补丁和 N3 外部试链接工具](adapters/lld/README.md)，各自覆盖与未完成项单独列出。
+LLD 研究路径已有 [N1 完整构建补丁、N2 保守外部闭包证书和 N3 外部试链接工具](adapters/lld/README.md)，各自覆盖与未完成项单独列出。
 
 嵌入方可使用 [Linker.h](include/nvld/Linker.h) 的同步 API，并通过 `LinkOptions.inputs/outputs` 提供借用的 I/O provider。`MemoryFileSystem` 支持完全在内存中的请求、SDK、对象和主产物；可选缓存／map／trace 文件仍使用明确指定的文件系统路径，内存调用可直接消费返回的 trace。provider 的生命周期必须覆盖整个调用。
 
