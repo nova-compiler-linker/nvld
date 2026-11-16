@@ -5,5 +5,6 @@
 | 模块 | 状态 | 检查 |
 | --- | --- | --- |
 | 构建与 support primitives | 完成 | Debug 构建；范围／LEB／UTF-8／SHA-256 标准向量与流式测试 |
+| JSON／JCS／SemVer | 完成 | 严格重复键、UTF-16 排序、Unicode／数值／资源拒绝、版本排序测试 |
 
 请求、ELF／归档、解析、ABI、镜像、三项研究实现及 LLD 适配仍待后续模块。

@@ -8,6 +8,9 @@ find_package(Threads REQUIRED)
 add_library(nvld_support
   lib/support/Bytes.cpp
   lib/support/Utf8.cpp
+  lib/support/Json.cpp
+  lib/support/Jcs.cpp
+  lib/support/SemVer.cpp
   lib/support/Sha256.cpp
 )
 target_include_directories(nvld_support PUBLIC include)
@@ -22,4 +25,10 @@ if(BUILD_TESTING)
   add_executable(nvld-support-tests tests/support/primitives.cpp)
   target_link_libraries(nvld-support-tests PRIVATE nvld_support)
   add_test(NAME support.primitives COMMAND nvld-support-tests)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(nvld-json-tests tests/support/json.cpp)
+  target_link_libraries(nvld-json-tests PRIVATE nvld_support)
+  add_test(NAME support.json COMMAND nvld-json-tests)
 endif()
