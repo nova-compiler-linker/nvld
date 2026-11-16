@@ -41,3 +41,13 @@ if(BUILD_TESTING)
   target_link_libraries(nvld-io-tests PRIVATE nvld_support)
   add_test(NAME support.io COMMAND nvld-io-tests)
 endif()
+
+add_library(nvld_core lib/driver/Request.cpp lib/driver/Sdk.cpp)
+target_link_libraries(nvld_core PUBLIC nvld_support)
+target_compile_options(nvld_core PRIVATE -Wall -Wextra -Wconversion -Wshadow)
+
+if(BUILD_TESTING)
+  add_executable(nvld-request-tests tests/driver/request.cpp)
+  target_link_libraries(nvld-request-tests PRIVATE nvld_core)
+  add_test(NAME driver.request COMMAND nvld-request-tests)
+endif()
