@@ -289,3 +289,13 @@ if(BUILD_TESTING)
   target_link_libraries(nvld-order-search-tests PRIVATE nvld_algorithms)
   add_test(NAME algorithms.order-search COMMAND nvld-order-search-tests)
 endif()
+
+add_executable(nvld-lld-order-search adapters/lld/n3/search.cpp)
+target_link_libraries(nvld-lld-order-search PRIVATE nvld_algorithms)
+target_compile_options(nvld-lld-order-search PRIVATE -Wall -Wextra -Wconversion -Wshadow)
+if(BUILD_TESTING)
+  add_test(NAME adapters.lld-order COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/algorithms/run_lld_order.py
+    ${CMAKE_CXX_COMPILER} ${NVLD_LLD} $<TARGET_FILE:nvld-lld-order-search>
+    ${CMAKE_CURRENT_SOURCE_DIR}/adapters/lld/n3/order.py)
+endif()

@@ -2,7 +2,7 @@
 
 固定上游提交为 `8345985565b9c9eb8bc9199eac2242dc5af1acbc`。文件摘要见 [source-pin.json](source-pin.json)，主体参考记录见 [LLD 设计依据](../../docs/architecture/lld-reference.md)。
 
-N1 已提供独立桥接库与固定源码补丁。桥接库复用 NVLD 的精确扫描，测试覆盖绝对 dot 到 outSecOff 的换算、跨线程／块长等价，以及失败时不写任何 LLD 字段。补丁已在固定原始源码上通过 `git apply --check`。**当前尚未完成整套改造 LLD 的编译和 ELF／性能对照；N2、N3 的 LLD 接入仍待实现。**
+N1 已提供独立桥接库与固定源码补丁。桥接库复用 NVLD 的精确扫描，测试覆盖绝对 dot 到 outSecOff 的换算、跨线程／块长等价，以及失败时不写任何 LLD 字段。补丁已在固定原始源码上通过 `git apply --check`。**当前尚未完成整套改造 LLD 的编译和 ELF／性能对照；N2 的 LLD 接入仍待实现。N3 已有[外部试链接适配](n3/README.md)，当前覆盖显式对象和唯一全节 anchor；完整负载与固定现代 LLD 实验仍待完成。**
 
 在固定 LLVM checkout 中应用预生成补丁，或重新生成：
 
