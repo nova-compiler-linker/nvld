@@ -1,5 +1,5 @@
 #include "../Test.h"
-#include "nvld/image/Fixups.h"
+#include "nvld/image/Writer.h"
 using namespace nvld;
 void run(const char *path) {
   InputStore store;
@@ -85,6 +85,19 @@ void run(const char *path) {
   if (!patches)
     throw std::runtime_error(patches.error().diagnostics[0].message);
   CHECK(patches.value().patches().size() > 10);
+  auto artifact = buildImage(plan.value(), scanned.value());
+  if (!artifact)
+    throw std::runtime_error(artifact.error().diagnostics[0].message);
+  auto baseline = buildImage(plan.value(), sequential.value());
+  CHECK(baseline);
+  CHECK(artifact.value().bytes == baseline.value().bytes);
+  auto output = std::filesystem::path(path).parent_path() / "nvld-output";
+  auto published = publishImage(plan.value(), scanned.value(), artifact.value(), store, output);
+  CHECK(published);
+  auto reread = readFile(output);
+  CHECK(reread && reread.value().digest == artifact.value().digest);
+  CHECK(!publishImage(plan.value(), scanned.value(), artifact.value(), store, path));
+  CHECK(!buildImage(plan.value(), scanned.value(), 64));
   CHECK(scanned.value().segments.size() == sequential.value().segments.size());
   for (const auto &segment : scanned.value().segments) {
     CHECK(segment.memorySize >= segment.fileSize);
