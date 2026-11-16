@@ -238,7 +238,7 @@ class Inspector {
     return {};
   }
   Result<void> symbols(const elf::Section &table) {
-    if (table.entrySize != 24 || table.link >= image_.sections.size() ||
+    if (table.entrySize != 24 || table.size < 24 || table.link >= image_.sections.size() ||
         image_.sections[table.link].type != elf::strtab || table.info > table.size / 24)
       return bad("invalid static symbol table metadata");
     const auto &str = image_.sections[table.link];

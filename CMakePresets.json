@@ -1,18 +1,81 @@
 {
   "version": 3,
   "configurePresets": [
-    {"name":"clang-debug","generator":"Unix Makefiles","binaryDir":"${sourceDir}/build/debug","cacheVariables":{"CMAKE_CXX_COMPILER":"clang++","CMAKE_BUILD_TYPE":"Debug","BUILD_TESTING":"ON"}},
-    {"name":"clang-release","inherits":"clang-debug","binaryDir":"${sourceDir}/build/release","cacheVariables":{"CMAKE_BUILD_TYPE":"Release"}},
-    {"name":"clang-sanitize","inherits":"clang-debug","binaryDir":"${sourceDir}/build/sanitize","cacheVariables":{"NVLD_SANITIZE":"ON"}}
+    {
+      "name": "clang-debug",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/debug",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": "ON"
+      }
+    },
+    {
+      "name": "clang-release",
+      "inherits": "clang-debug",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "clang-sanitize",
+      "inherits": "clang-debug",
+      "binaryDir": "${sourceDir}/build/sanitize",
+      "cacheVariables": {
+        "NVLD_SANITIZE": "ON"
+      }
+    },
+    {
+      "name": "clang-fuzz",
+      "inherits": "clang-sanitize",
+      "binaryDir": "${sourceDir}/build/fuzz",
+      "cacheVariables": {
+        "BUILD_TESTING": "OFF",
+        "NVLD_FUZZ": "ON"
+      }
+    }
   ],
   "buildPresets": [
-    {"name":"clang-debug","configurePreset":"clang-debug"},
-    {"name":"clang-release","configurePreset":"clang-release"},
-    {"name":"clang-sanitize","configurePreset":"clang-sanitize"}
+    {
+      "name": "clang-debug",
+      "configurePreset": "clang-debug"
+    },
+    {
+      "name": "clang-release",
+      "configurePreset": "clang-release"
+    },
+    {
+      "name": "clang-sanitize",
+      "configurePreset": "clang-sanitize"
+    },
+    {
+      "name": "clang-fuzz",
+      "configurePreset": "clang-fuzz"
+    }
   ],
   "testPresets": [
-    {"name":"clang-debug","configurePreset":"clang-debug","output":{"outputOnFailure":true}},
-    {"name":"clang-release","configurePreset":"clang-release","output":{"outputOnFailure":true}},
-    {"name":"clang-sanitize","configurePreset":"clang-sanitize","output":{"outputOnFailure":true}}
+    {
+      "name": "clang-debug",
+      "configurePreset": "clang-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "clang-release",
+      "configurePreset": "clang-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "clang-sanitize",
+      "configurePreset": "clang-sanitize",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
   ]
 }

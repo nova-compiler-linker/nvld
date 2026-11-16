@@ -30,6 +30,15 @@ void run(const char *path) {
   CHECK(putInteger(bytes, 40, UINT64_MAX - 10, 8));
   CHECK(!inspectImage(Bytes(bytes)));
   bytes = file.value().bytes;
+  auto shoff = Bytes(bytes).integer(40, 8).value();
+  for (size_t i = 1; i < result.value().sections.size(); ++i)
+    if (result.value().sections[i].type == elf::symtab) {
+      CHECK(putInteger(bytes, shoff + i * 64 + 32, 0, 8));
+      CHECK(putInteger(bytes, shoff + i * 64 + 44, 0, 4));
+      break;
+    }
+  CHECK(!inspectImage(Bytes(bytes)));
+  bytes = file.value().bytes;
   bytes.resize(bytes.size() - 1);
   CHECK(!inspectImage(Bytes(bytes)));
   for (size_t n : {size_t{0}, size_t{16}, size_t{63}})
