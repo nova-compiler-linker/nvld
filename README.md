@@ -51,7 +51,19 @@ tools/
   probe_novelty.py             算法模型和原版 LLD 探针
 ```
 
-未来生产源码的目录和 CMake target 已在编码规格中定义，目前尚无可构建的 `nvld` 可执行程序。
+生产代码已开始按编码规格实现，当前构建提供 support 基础设施，尚无可链接程序的 `nvld` 可执行文件。模块完成状态见 [实现记录](docs/implementation-status.md)。
+
+## 构建已实现模块
+
+需要 CMake 3.21+ 和支持 C++17 的 Clang。
+
+```sh
+cmake --preset clang-debug
+cmake --build --preset clang-debug --parallel
+ctest --preset clang-debug
+```
+
+`clang-release` 和 `clang-sanitize` 预设分别用于 Release 与 ASan／UBSan 检查。
 
 ## 运行已有探针
 

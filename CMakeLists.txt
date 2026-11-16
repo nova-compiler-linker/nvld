@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.21)
+project(nvld VERSION 0.1.0 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+option(NVLD_SANITIZE "Enable address and undefined behavior sanitizers" OFF)
+find_package(Threads REQUIRED)
+add_library(nvld_support
+  lib/support/Bytes.cpp
+  lib/support/Utf8.cpp
+  lib/support/Sha256.cpp
+)
+target_include_directories(nvld_support PUBLIC include)
+target_link_libraries(nvld_support PUBLIC Threads::Threads)
+target_compile_options(nvld_support PRIVATE -Wall -Wextra -Wconversion -Wshadow)
+if(NVLD_SANITIZE)
+  target_compile_options(nvld_support PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
+  target_link_options(nvld_support PUBLIC -fsanitize=address,undefined)
+endif()
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(nvld-support-tests tests/support/primitives.cpp)
+  target_link_libraries(nvld-support-tests PRIVATE nvld_support)
+  add_test(NAME support.primitives COMMAND nvld-support-tests)
+endif()
