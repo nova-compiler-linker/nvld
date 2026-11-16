@@ -32,7 +32,7 @@ struct Chunk {
   OutputSectionId output;
   ChunkSource source = ChunkSource::Input;
   std::optional<SectionRef> input;
-  uint64_t inputOffset = 0, size = 0, alignment = 1;
+  uint64_t inputOffset = 0, inputSize = 0, size = 0, alignment = 1;
   uint32_t priority = 65535;
   bool orderable = false, barrier = false;
   std::vector<uint8_t> generated;

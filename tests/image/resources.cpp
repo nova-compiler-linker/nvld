@@ -1,5 +1,5 @@
 #include "../Test.h"
-#include "nvld/image/SymbolValues.h"
+#include "nvld/image/Fixups.h"
 using namespace nvld;
 void run(const char *path) {
   InputStore store;
@@ -81,6 +81,10 @@ void run(const char *path) {
     }
   }
   CHECK(sawTls && sawIfunc);
+  auto patches = planFixups(plan.value(), scanned.value(), scanned.value().loadFileEnd);
+  if (!patches)
+    throw std::runtime_error(patches.error().diagnostics[0].message);
+  CHECK(patches.value().patches().size() > 10);
   CHECK(scanned.value().segments.size() == sequential.value().segments.size());
   for (const auto &segment : scanned.value().segments) {
     CHECK(segment.memorySize >= segment.fileSize);

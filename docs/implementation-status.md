@@ -32,4 +32,6 @@
 
 | 当前符号求值／静态符号表／目标边界 | 完成 | TLS value 与 TP offset、IFUNC resolver／canonical 分离、COMMON 当前地址及有序 ELF 符号编码检查 |
 
+| 重定位／TLS／IFUNC／EH 补丁计划 | 完成 | 组合对象生成无重叠补丁、GOT 与 canonical stub、FDE CIE 引用和 EH 搜索表重建检查 |
+
 镜像写出、三项研究实现及 LLD 适配仍待后续模块。

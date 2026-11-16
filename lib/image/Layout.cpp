@@ -295,7 +295,7 @@ class Layouter {
         std::vector<MappingRange> ranges;
         for (auto id : entry.second) {
           const auto &c = resources_.chunk(id);
-          ranges.push_back({c.inputOffset, c.size, location(id)});
+          ranges.push_back({c.inputOffset, c.inputSize, location(id)});
         }
         added = image_.addresses.addRewritten(entry.first, section.size, std::move(ranges));
       }

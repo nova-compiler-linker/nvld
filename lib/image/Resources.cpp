@@ -191,6 +191,7 @@ class Planner {
         Chunk chunk;
         chunk.input = SectionRef{resolved.id, i};
         chunk.size = s.size;
+        chunk.inputSize = s.size;
         chunk.alignment = s.alignment;
         chunk.priority = policy.value().priority;
         chunk.source = s.type == elf::nobits ? ChunkSource::Zero : ChunkSource::Input;
@@ -283,8 +284,22 @@ class Planner {
           Chunk chunk;
           chunk.input = SectionRef{resolved.id, frame.section};
           chunk.inputOffset = record.offset;
-          chunk.size = record.size;
-          chunk.alignment = record.lengthWidth == 12 ? 8 : 4;
+          chunk.inputSize = record.size;
+          chunk.alignment = 8;
+          auto padded = alignUp(record.size, chunk.alignment);
+          if (!padded)
+            return padded.error();
+          chunk.size = padded.value();
+          auto data = resolved.object->sectionData(frame.section);
+          if (!data)
+            return data.error();
+          auto bytes = data.value().slice(record.offset, record.size);
+          if (!bytes)
+            return bytes.error();
+          chunk.source = ChunkSource::Generated;
+          chunk.generated.assign(bytes.value().begin(), bytes.value().end());
+          chunk.generated.resize(static_cast<size_t>(chunk.size),
+                                 0); // DW_CFA_nop inside the enlarged record.
           chunk.barrier = true;
           auto added = addChunk(id.value(), std::move(chunk));
           if (!added)
