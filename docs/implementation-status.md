@@ -34,4 +34,6 @@
 
 | 重定位／TLS／IFUNC／EH 补丁计划 | 完成 | 组合对象生成无重叠补丁、GOT 与 canonical stub、FDE CIE 引用和 EH 搜索表重建检查 |
 
+| 独立 ELF 复读检查器 | 完成 | LLD 参考静态 ELF、损坏入口／W+X LOAD／表偏移／截断，以及符号表、TLS 和段覆盖检查 |
+
 镜像写出、三项研究实现及 LLD 适配仍待后续模块。
