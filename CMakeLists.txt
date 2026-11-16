@@ -337,3 +337,10 @@ if(BUILD_TESTING)
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/input/run_elf.py ${CMAKE_CXX_COMPILER}
     $<TARGET_FILE:nvld-gnu-sdk-tests>)
 endif()
+if(BUILD_TESTING)
+  find_program(NVLD_LLVM_NM NAMES llvm-nm HINTS /opt/homebrew/opt/llvm/bin /opt/homebrew/opt/llvm@18/bin REQUIRED)
+  add_test(NAME driver.runtime-interface COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/driver/run_runtime_interface.py
+    ${CMAKE_CXX_COMPILER} ${NVLD_LLVM_AR} ${NVLD_LLVM_NM}
+    $<TARGET_FILE:nvld-sdk-bind> ${CMAKE_CURRENT_SOURCE_DIR}/tools/runtime-interface.py)
+endif()

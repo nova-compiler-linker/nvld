@@ -1,0 +1,71 @@
+#include "nvc/runtime/ABI.h"
+#include <iostream>
+#include <string>
+#include <type_traits>
+using namespace nova::runtime::v1;
+template<class> inline constexpr bool unsupported = false;
+template<class T> std::string nativeName() {
+  if constexpr (std::is_const_v<T>) return "const:" + nativeName<std::remove_const_t<T>>();
+  else if constexpr (std::is_same_v<T, void>) return "void";
+  else if constexpr (std::is_same_v<T, bool>) return "bool";
+  else if constexpr (std::is_same_v<T, std::int32_t>) return "i32";
+  else if constexpr (std::is_same_v<T, std::int64_t>) return "i64";
+  else if constexpr (std::is_same_v<T, String>) return "nova.runtime.v1.String";
+  else if constexpr (std::is_same_v<T, Argument>) return "nova.runtime.v1.Argument";
+  else if constexpr (std::is_same_v<T, Task>) return "nova.runtime.v1.Task";
+  else if constexpr (std::is_same_v<T, Scope>) return "nova.runtime.v1.Scope";
+  else if constexpr (std::is_same_v<T, Borrow>) return "nova.runtime.v1.Borrow";
+  else if constexpr (std::is_same_v<T, Resume>) return "nova.runtime.v1.Resume";
+  else if constexpr (std::is_pointer_v<T>) return "pointer:" + nativeName<std::remove_pointer_t<T>>();
+  else { static_assert(unsupported<T>, "Runtime ABI type needs an explicit SysV rule"); }
+}
+template<class T> void physicalValue() {
+  std::cout << "{\"type\":";
+  if constexpr (std::is_same_v<T, String>) std::cout << "{\"struct\":[\"ptr\",\"i64\"]}";
+  else if constexpr (std::is_same_v<T, void>) std::cout << "\"void\"";
+  else if constexpr (std::is_same_v<T, bool>) std::cout << "\"i1\"";
+  else if constexpr (std::is_same_v<T, std::int32_t>) std::cout << "\"i32\"";
+  else if constexpr (std::is_same_v<T, std::int64_t>) std::cout << "\"i64\"";
+  else if constexpr (std::is_pointer_v<T>) std::cout << "\"ptr\"";
+  else { static_assert(unsupported<T>, "Runtime ABI physical type needs an explicit rule"); }
+  std::cout << ",\"attributes\":[";
+  if constexpr (std::is_same_v<T, bool>) std::cout << "\"zeroext\"";
+  std::cout << "]}";
+}
+template<class T> void logical(bool &first) {
+  if (!first) std::cout << ',';
+  first = false;
+  std::cout << "{\"mode\":\"value\",\"type\":{\"native-c-abi-v1\":\"" << nativeName<T>() << "\"}}";
+}
+template<class T> void parameter(bool &first) {
+  if (!first) std::cout << ',';
+  first = false;
+  if constexpr (std::is_same_v<T, String>) {
+    // SysV AMD64 passes this two-eightbyte aggregate as two integer-class arguments.
+    physicalValue<void*>(); std::cout << ','; physicalValue<std::int64_t>();
+  } else physicalValue<T>();
+}
+template<class> struct Signature;
+template<class R, class... A> struct Signature<R(*)(A...)> {
+  static void print(const char *symbol) {
+    std::cout << "{\"symbol\":\"" << symbol << "\",\"params\":[";
+    bool first = true;
+    (logical<A>(first), ...);
+    std::cout << "],\"result\":{";
+    std::cout << "\"mode\":\"value\",\"type\":{\"native-c-abi-v1\":\"" << nativeName<R>() << "\"}},\"physical\":{\"params\":[";
+    first = true;
+    (parameter<A>(first), ...);
+    std::cout << "],\"result\":";
+    physicalValue<R>();
+    std::cout << "}}";
+  }
+};
+int main() {
+  static_assert(abi_version == 1);
+  static_assert(sizeof(void*) == 8 && sizeof(String) == 16 && offsetof(String, length) == 8);
+  std::cout << '[';
+  bool first = true;
+#define DECLARE_RUNTIME(symbol) do { if (!first) std::cout << ','; first = false; Signature<decltype(&symbol)>::print(#symbol); } while(false)
+@DECLARATIONS@
+  std::cout << "]\n";
+}

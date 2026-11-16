@@ -66,6 +66,8 @@
 
 | 显式 sysroot 的 GNU SDK 脚本物化 | 完成 | GROUP／INPUT／AS_NEEDED、相对与 sysroot 路径、循环／逃逸／硬链接拒绝；真实 libm.a 展开后 C++／libm 闭包由 NVLD 写出 |
 
+| 共享 Runtime C 声明的 SDK 实体生成 | 完成 | C++17 decltype 反射、bool／String SysV 展开、实际归档强函数集合复核、JCS 摘要与 SDK 接收；真实 Runtime 头反射 34 项 |
+
 LLD 双系统验收与固定 GNU SDK／真实 Nova 工具链端到端集成仍在实施中；以上检查不构成 Linux 执行或性能结论。
 
 当前构建与源码统计见 [本轮检查记录](evidence/implementation-checks-2026-11-16.json)；源码行数包含空行和注释，核心、测试、工具、适配分别计数，不能把总数视为核心代码量。

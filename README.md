@@ -77,6 +77,8 @@ build/debug/nvld --request /absolute/path/link.json \
 
 `nvld-sdk-bind TEMPLATE.json SDK.json` 为显式 CRT／归档清单绑定当前摘要，并将路径解析为绝对路径；已有 digest 会按当前文件更新。可选第三参数 SYSROOT 在准备阶段展开受限 GNU 静态归档脚本，详情见 [GNU SDK 物化](docs/gnu-sdk.md)。它不选择 GNU 工具链版本，也不下载或构建 Runtime。
 
+[Runtime 接口生成工具](docs/runtime-interface.md)可从真实共享 C 声明与归档核对后生成 SDK Runtime 实体，保留 native C ABI 与语言层 uni 契约的区别。
+
 `nvld-sdk-inspect SDK.json [LINK-MAP.json]` 核验 SDK 文件摘要并统计全部成员的节、重定位、TLS／IFUNC／EH 需求；报告区分已选对象和未选成员。它提供输入清单，不能替代真实 SDK 的链接与运行验收。
 
 `nvld-object-bind INPUT.o RECORD.json OUTPUT.o` 为真实后端对象附加生产者提供的 ABI 记录；保留原节／符号／重定位，核对 ELF 提供者并原子写出。详细边界见[对象交接](docs/object-bind.md)。
