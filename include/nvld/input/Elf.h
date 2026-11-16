@@ -4,7 +4,8 @@
 namespace nvld::elf {
 inline constexpr uint32_t null = 0, progbits = 1, symtab = 2, strtab = 3, rela = 4, nobits = 8,
                           rel = 9, initArray = 14, finiArray = 15, preinitArray = 16, group = 17,
-                          symtabShndx = 18, relr = 19, crel = 20, note = 7;
+                          symtabShndx = 18, relr = 19, crel = 20, note = 7,
+                          amd64Unwind = 0x70000001;
 inline constexpr uint64_t write = 1, alloc = 2, exec = 4, merge = 16, strings = 32, infoLink = 64,
                           linkOrder = 128, groupFlag = 512, tls = 1024, compressed = 2048,
                           exclude = 0x80000000u, retain = 0x200000u;

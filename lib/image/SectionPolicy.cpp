@@ -83,7 +83,8 @@ Result<SectionPolicy> classifySection(const elf::Section &s) {
   if (s.isTls() && (!s.writable() || s.executable()))
     return policyError("TLS section must be writable and non-executable");
   if (s.type != elf::progbits && s.type != elf::nobits && s.type != elf::note &&
-      s.type != elf::preinitArray && s.type != elf::initArray && s.type != elf::finiArray)
+      s.type != elf::preinitArray && s.type != elf::initArray && s.type != elf::finiArray &&
+      s.type != elf::amd64Unwind)
     return policyError("unsupported allocated section type in " + s.name);
   if (s.type == elf::note) {
     if (s.writable() || s.executable() || s.isTls())
@@ -101,25 +102,28 @@ Result<SectionPolicy> classifySection(const elf::Section &s) {
   if (s.name == ".eh_frame_hdr")
     return policyError("input .eh_frame_hdr must be rebuilt from relocatable EH records");
   if (s.name == ".eh_frame") {
-    if (s.type != elf::progbits || s.writable() || s.executable())
+    if ((s.type != elf::progbits && s.type != elf::amd64Unwind) || s.writable() || s.executable())
       return policyError(".eh_frame has invalid type or permissions");
     p.action = SectionAction::EhFrame;
     p.rank = 140;
     p.entrySize = 0;
     return p;
   }
+  if (s.type == elf::amd64Unwind)
+    return policyError("AMD64 unwind type requires .eh_frame");
   const char *arrayName = s.type == elf::preinitArray ? ".preinit_array"
                           : s.type == elf::initArray  ? ".init_array"
                           : s.type == elf::finiArray  ? ".fini_array"
                                                       : nullptr;
   if (arrayName) {
     if (!s.writable() || s.executable() || !family(s.name, arrayName) || s.size % 8 ||
-        s.entrySize != 8)
+        (s.entrySize != 0 && s.entrySize != 8))
       return policyError("invalid initialization array " + s.name);
     auto value = priority(s.name, arrayName);
     if (!value)
       return value.error();
     p.name = arrayName;
+    p.entrySize = 8;
     p.priority = value.value();
     p.rank = s.type == elf::preinitArray ? 410 : s.type == elf::initArray ? 420 : 430;
     p.segment = SegmentClass::Relro;

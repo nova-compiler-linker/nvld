@@ -26,4 +26,6 @@
 
 | 节分类／初始化顺序／GNU notes | 完成 | 权限与特殊类型拒绝、数组优先级、GNU ABI baseline、build-id 剥离及 ISA／CET 属性政策检查 |
 
+| 资源冻结／GOT／IFUNC／COMMON／EH 配方 | 完成 | 真实组合对象的槽去重、IFUNC 三类资源、TLS 改写消费、数组顺序及保留 EH 记录检查 |
+
 镜像写出、三项研究实现及 LLD 适配仍待后续模块。

@@ -86,6 +86,19 @@ class Engine {
         for (auto i : group.members)
           kept[i] = false;
     }
+    // Associated metadata follows a discarded target before demand discovery.
+    bool changed;
+    do {
+      changed = false;
+      for (size_t i = 1; i < object.sections.size(); ++i) {
+        const auto &section = object.sections[i];
+        if (kept[i] && (section.flags & elf::linkOrder) && section.link < kept.size() &&
+            !kept[section.link]) {
+          kept[i] = false;
+          changed = true;
+        }
+      }
+    } while (changed);
     return kept;
   }
   bool definitionKept(const elf::ObjectFile &object, const elf::Symbol &symbol,
