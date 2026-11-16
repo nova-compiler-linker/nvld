@@ -111,3 +111,23 @@ with tempfile.TemporaryDirectory(prefix='nvld-session-') as temp:
             report=json.loads(audit.stdout)
             assert report['summary']['objects']==3 and report['summary']['unsupported-inputs']==1
             assert report['summary']['selected-objects-with-unsupported-input']==0
+
+        if len(sys.argv)>7:
+            template=copy.deepcopy(sdk)
+            for key in ['crt-before','crt-after']:
+                for entry in template[key]:
+                    entry.pop('digest')
+            for entry in template['libraries']:
+                entry.pop('digest')
+            write('sdk-template.json',template)
+            bound_dir=root/'bound';bound_dir.mkdir()
+            binder=subprocess.run([sys.argv[7],str(root/'sdk-template.json'),str(bound_dir/'sdk.json')],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+            assert binder.returncode==0,(binder.stdout,binder.stderr)
+            bound=json.loads((bound_dir/'sdk.json').read_text())
+            assert pathlib.Path(bound['crt-before'][0]['path']).is_absolute()
+            assert bound['libraries'][0]['digest']==digest('native.a')
+            bound_request=copy.deepcopy(request);bound_request['extensions']['nvc-2.0-static-link']['sdk']=file('bound/sdk.json');bound_request['outputs']['primary']='program-bound';write('request-bound.json',bound_request)
+            assert cli(['--request',str(root/'request-bound.json')])['status']=='ok'
+            before=digest('sdk-template.json')
+            alias=subprocess.run([sys.argv[7],str(root/'sdk-template.json'),str(root/'sdk-template.json')],stdout=subprocess.PIPE,text=True)
+            assert alias.returncode==2 and digest('sdk-template.json')==before
