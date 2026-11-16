@@ -75,6 +75,8 @@ build/debug/nvld --request /absolute/path/link.json \
 
 请求及 SDK schema 见 [工程契约](docs/engineering-contract.md)。`--threads N` 控制 N1 工作线程；`--explain-symbol NAME` 将符号的提供者与引用／抽取因果链写入 `--trace`。stdout 始终只有一条 JSON 响应。先写入私有临时文件，独立复读 ELF 后原子替换主产物；辅助文件失败只产生 warning。
 
+`nvld-sdk-inspect SDK.json [LINK-MAP.json]` 核验 SDK 文件摘要并统计全部成员的节、重定位、TLS／IFUNC／EH 需求；报告区分已选对象和未选成员。它提供输入清单，不能替代真实 SDK 的链接与运行验收。
+
 地址样本可通过 `nvld-profile-import MAP.json SAMPLES.json PROFILE.json` 还原成 N3 输入；格式和未归属区间政策见 [采集交接](docs/profile-import.md)。
 
 优化配置放在请求的 `extensions.nvc-2.0-static-link.optimizations`。N1 比较自己的顺序基线；N2 验证有序归档、强弱／COMMON、COMDAT、归档组和 TLS 规范化的当前读取；TLS 改写对象额外绑定控制字节，未覆盖或资源不足时明确走完整解析；N3 需要绑定当前对象摘要的 profile。当前没有真实性能收益结论。

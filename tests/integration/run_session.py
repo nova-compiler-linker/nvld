@@ -93,3 +93,21 @@ with tempfile.TemporaryDirectory(prefix='nvld-session-') as temp:
             before=digest('samples.json')
             alias=subprocess.run([sys.argv[5],str(root/'cli-map.json'),str(root/'samples.json'),str(root/'samples.json')],stdout=subprocess.PIPE,text=True)
             assert alias.returncode==2 and digest('samples.json')==before
+
+        if len(sys.argv)>6:
+            inventory=subprocess.run([sys.argv[6],str(root/'sdk.json'),str(root/'cli-map.json')],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+            assert inventory.returncode==0,(inventory.stdout,inventory.stderr)
+            report=json.loads(inventory.stdout)
+            assert report['summary']['objects']==2 and report['summary']['unsupported-inputs']==0
+            assert sum(row['selected'] for row in report['objects'])==2
+
+            (root/'unused.txt').write_text('unsupported unused member')
+            subprocess.run([sys.argv[2],'rcs',str(root/'audit.a'),str(root/'host.o'),str(root/'unused.txt')],check=True)
+            audit_sdk=copy.deepcopy(sdk);audit_sdk['libraries']=[file('audit.a')];write('audit-sdk.json',audit_sdk)
+            audit_request=copy.deepcopy(request);audit_request['extensions']['nvc-2.0-static-link']['sdk']=file('audit-sdk.json');audit_request['outputs']['primary']='program-audit';write('request-audit.json',audit_request)
+            assert cli(['--request',str(root/'request-audit.json'),'--map',str(root/'audit-map.json')])['status']=='ok'
+            audit=subprocess.run([sys.argv[6],str(root/'audit-sdk.json'),str(root/'audit-map.json')],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+            assert audit.returncode==0,(audit.stdout,audit.stderr)
+            report=json.loads(audit.stdout)
+            assert report['summary']['objects']==3 and report['summary']['unsupported-inputs']==1
+            assert report['summary']['selected-objects-with-unsupported-input']==0

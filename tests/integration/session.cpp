@@ -1,6 +1,7 @@
 #include "../Test.h"
 #include "../nova/Fixture.h"
 #include "nvld/Linker.h"
+#include "nvld/driver/SdkInspect.h"
 #include <fstream>
 using namespace nvld;
 void record(const std::filesystem::path &path, const Json &json) {
@@ -30,6 +31,17 @@ void run(const std::filesystem::path &root) {
   CHECK(first.requestId == "session" && first.statistics.cacheStatus == "miss");
   CHECK(first.statistics.scan.scanned > 0 && first.statistics.patches > 0);
   CHECK(first.trace.get("statistics") && canonicalJson(first.response()));
+  auto loaded = loadRequest(root / "request.json");
+  CHECK(loaded);
+  auto mapFile = readFile(root / "map.json");
+  CHECK(mapFile);
+  auto map = parseJson(Bytes(mapFile.value().bytes).text());
+  CHECK(map);
+  auto inventory = inspectSdk(loaded.value().sdk, map.value(), {2});
+  CHECK(inventory);
+  CHECK(inventory.value().files == 2 && inventory.value().objects == 2 &&
+        inventory.value().unsupported == 0);
+  CHECK(inventory.value().report.get("scope")->string() == "all-sdk-members");
   auto old = readFile(root / "program");
   CHECK(old);
   auto second = link(root / "request.json", options);

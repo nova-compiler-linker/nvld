@@ -272,6 +272,7 @@ Result<Json> buildLinkMap(const ResourcePlan &resources, const ImageLayout &layo
     objects.emplace_back(
         Json::Object{{"key", Json(algorithms::profileObjectKey(object))},
                      {"path", Json(objectPath(object, inputs))},
+                     {"snapshot-path", Json(inputs.get(object.snapshot).contents.path.string())},
                      {"occurrence", number(object.key.occurrence.index)},
                      {"member", object.key.member ? number(*object.key.member) : Json()},
                      {"member-name", Json(object.key.memberName)},
