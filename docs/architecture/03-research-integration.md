@@ -233,3 +233,6 @@ N2 完成当前 ResolvedLink → 当前 Nova ABI 检查 → 当前资源／synth
 N3 candidate 可用顺序布局评估，正式布局可用 N1；两者必须产生同一布局规则结果。N2 缓存不保存 N3 的顺序或 profile 分数，避免 profile 变化误复用旧顺序。N1 的 scratch 不进入 N2 证书。
 
 观测输出采用 schema 1 trace JSON，至少有阶段耗时、输入／抽取数量、N1 覆盖、N2 失效原因、N3 候选数／基线与最终 J、资源计数和峰值内存。它是辅助文件，不占 stdout；stdout 仍只使用工程契约原有基础字段，辅助失败通过 diagnostics warning 表达。
+
+
+当前 LLD N2 另有保守外部接入：绑定全部 lazy 控制形状，使用 LLD 原生 trace 的实际激活顺序；miss 时先证明闭包链接与原生产物字节相同，hit 时交给 LLD 当前选中对象，省去原归档候选选择。此模式保留当前完整布局／重定位，控制形状解码与 miss 额外链接计入成本。具体覆盖见 [LLD N2 工具](../../adapters/lld/n2/README.md)。它不替代上文内部 observer 的细粒度实现要求；两者状态分别报告。

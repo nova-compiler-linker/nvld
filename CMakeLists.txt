@@ -318,3 +318,10 @@ if(BUILD_TESTING)
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/nova/run_object_bind.py ${CMAKE_CXX_COMPILER}
     $<TARGET_FILE:nvld-object-bind-tests> $<TARGET_FILE:nvld-object-bind>)
 endif()
+
+if(BUILD_TESTING)
+  add_test(NAME adapters.lld-closure COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/lld/check_n2.py
+    ${CMAKE_CXX_COMPILER} ${NVLD_LLVM_AR} ${NVLD_LLD}
+    ${CMAKE_CURRENT_SOURCE_DIR}/adapters/lld/n2/closure.py)
+endif()
