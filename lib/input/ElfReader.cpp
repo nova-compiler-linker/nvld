@@ -271,8 +271,13 @@ Result<ObjectFile> readObject(Bytes bytes) {
     Group g;
     g.comdat = flags == 1;
     g.signature = result.symbols[s.info].name;
-    if (g.signature.empty())
-      return objectError("empty group signature", i);
+    // GNU objects can use an unnamed local STT_SECTION as the group signature
+    // (e.g. GCC's .stapsdt.base). Its empty name is the actual COMDAT key,
+    // matching pinned LLD; symbol zero or an undefined empty name is not valid.
+    const auto &signature = result.symbols[s.info];
+    if (g.signature.empty() &&
+        (signature.type != section || signature.kind != SymbolSection::Regular))
+      return objectError("empty group signature is not a defined section symbol", i);
     auto gi = checkedIndex(result.groups.size());
     if (!gi)
       return gi.error();

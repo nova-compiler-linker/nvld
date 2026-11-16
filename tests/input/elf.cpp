@@ -74,6 +74,29 @@ void run(const char *fixture) {
           auto damaged = file.value().bytes;
           CHECK(putInteger(damaged, section.offset + 4, UINT32_MAX, 4));
           CHECK(!elf::readObject(Bytes(damaged)));
+          // GCC uses nameless section symbols for .stapsdt.base COMDAT groups.
+          bool tested = false;
+          for (uint32_t j = 1; j < object.value().symbols.size(); ++j)
+            if (object.value().symbols[j].type == elf::section &&
+                object.value().symbols[j].name.empty()) {
+              auto unnamed = file.value().bytes;
+              auto groupIndex = static_cast<uint64_t>(&section - object.value().sections.data());
+              CHECK(putInteger(unnamed, object.value().header.sectionOffset + groupIndex * 64 + 44,
+                               j, 4));
+              auto accepted = elf::readObject(Bytes(unnamed));
+              CHECK(accepted);
+              bool empty = false;
+              for (const auto &group : accepted.value().groups)
+                empty |= group.signature.empty();
+              CHECK(empty);
+              tested = true;
+              break;
+            }
+          CHECK(tested);
+          auto zero = file.value().bytes;
+          auto groupIndex = static_cast<uint64_t>(&section - object.value().sections.data());
+          CHECK(putInteger(zero, object.value().header.sectionOffset + groupIndex * 64 + 44, 0, 4));
+          CHECK(!elf::readObject(Bytes(zero)));
         }
       }
       auto changed = file.value().bytes;

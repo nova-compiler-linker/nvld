@@ -68,6 +68,8 @@
 
 | 共享 Runtime C 声明的 SDK 实体生成 | 完成 | C++17 decltype 反射、bool／String SysV 展开、实际归档强函数集合复核、JCS 摘要与 SDK 接收；真实 Runtime 头反射 34 项 |
 
+| GNU 无名 section-symbol COMDAT 签名 | 完成 | GCC libstdc++ `.stapsdt.base` 真实成员、无名已定义 STT_SECTION 与零符号拒绝；真实 Runtime／C++／glibc 完整闭包交叉写出通过，策略升为 v4 |
+
 LLD 双系统验收与固定 GNU SDK／真实 Nova 工具链端到端集成仍在实施中；以上检查不构成 Linux 执行或性能结论。
 
 当前构建与源码统计见 [本轮检查记录](evidence/implementation-checks-2026-11-16.json)；源码行数包含空行和注释，核心、测试、工具、适配分别计数，不能把总数视为核心代码量。

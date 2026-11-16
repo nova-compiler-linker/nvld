@@ -190,3 +190,5 @@ JSON 规范化遵守 RFC 8785：键按 UTF-16 顺序，字符串采用规定转�
 async 的 `run_main` 适配由编译器生成，链接器只检查契约和真实 Runtime 提供者。core 测试可通过专用 `RawElfEntry` 测试选项链接无 Nova 的 `_start`；该开关不暴露给 schema 1 生产请求，不能绕过 CLI 的入口保证。
 
 P4 输出 `ValidatedProgram`，后续阶段不得改变对象集合或定义来源。如果资源规划发现遗漏的 ABI／符号需求，必须回报实现缺陷，而不是绕过检查追加库。
+
+GNU 对象中以已定义 STT_SECTION 作为签名的 COMDAT 允许其符号名为空（例如 GCC `.stapsdt.base`）；空串本身作为组键，按同样的 first-owner 规则处理，与固定 LLD 的读取一致。零符号、未定义符号或其他空签名仍拒绝；该输入支持政策对应解析策略 v4，shape v2 已包含真实签名字段。
