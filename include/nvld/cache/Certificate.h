@@ -1,0 +1,47 @@
+#pragma once
+#include "nvld/cache/Shape.h"
+#include "nvld/support/Frame.h"
+#include <set>
+namespace nvld::cache {
+struct Certificate {
+  Json payload;
+};
+struct PersistentObject {
+  InputOccurrenceId occurrence;
+  std::optional<uint32_t> member;
+};
+Result<PersistentObject> decodeObjectKey(const Json &value);
+class CertificateRecorder : public ResolutionObserver {
+  const InputStore &store_;
+  const InputGraph &graph_;
+  Json environment_;
+  std::string build_;
+  Json::Array shapes_, reads_, decisions_;
+  std::vector<ObjectKey> owners_;
+  std::set<std::string> prepared_;
+  uint64_t event_ = 0;
+  std::optional<Failure> failure_;
+  std::string unsupported_;
+  void read(std::string kind, Json key, Json value);
+  void write(std::string kind, Json key, Json value);
+
+public:
+  CertificateRecorder(const InputStore &store, const InputGraph &graph, Json environment,
+                      std::string build);
+  void readSymbol(std::string_view name, const SymbolState &state) override;
+  void decided(std::string_view name, const SymbolDecision &decision,
+               const SymbolState &state) override;
+  void prepared(InputOccurrenceId occurrence, std::optional<uint32_t> member,
+                const elf::ObjectFile &object) override;
+  void archiveQuery(InputOccurrenceId occurrence, std::string_view name,
+                    const std::vector<uint32_t> &members) override;
+  void groupQuery(std::string_view name, const std::optional<GroupOwner> &owner) override;
+  void admitted(const ResolvedObject &object) override;
+  bool applicable() const { return unsupported_.empty() && !failure_; }
+  const std::string &unsupportedReason() const { return unsupported_; }
+  Result<Certificate> finish(const ResolvedLink &link);
+};
+Result<std::vector<uint8_t>> encodeCertificate(const Certificate &certificate);
+Result<Certificate> decodeCertificate(Bytes bytes);
+Json finalBindings(const ResolutionData &data);
+} // namespace nvld::cache

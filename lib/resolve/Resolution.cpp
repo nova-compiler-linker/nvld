@@ -460,6 +460,7 @@ public:
           }
           return failure;
         }
+    data_->symbols.detachObserver();
     return ResolvedLink{std::move(data_)};
   }
 };

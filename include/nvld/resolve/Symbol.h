@@ -67,6 +67,7 @@ class SymbolTable {
 public:
   explicit SymbolTable(NamePool &names, SymbolObserver *observer = nullptr)
       : names_(names), observer_(observer) {}
+  void detachObserver() { observer_ = nullptr; }
   Result<SymbolId> intern(std::string_view name);
   std::optional<SymbolId> find(std::string_view name) const;
   const SymbolState &get(SymbolId id) const { return symbols_.at(id.index); }
