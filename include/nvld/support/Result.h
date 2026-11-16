@@ -28,12 +28,20 @@ struct Origin {
   std::optional<uint32_t> section;
   std::string symbol;
 };
+struct SourcePoint {
+  uint64_t byte = 0, line = 1, column = 1;
+};
+struct SourceLocation {
+  std::string path;
+  SourcePoint start, end;
+};
 struct Diagnostic {
   std::string code;
   std::string message;
   Severity severity = Severity::Error;
   Phase phase = Phase::Prepare;
   Origin origin;
+  std::optional<SourceLocation> location;
 };
 struct Failure {
   FailureClass category = FailureClass::Input;
@@ -47,7 +55,11 @@ struct Failure {
 };
 inline Failure fail(std::string code, std::string message,
                     FailureClass category = FailureClass::Input, Phase phase = Phase::Prepare) {
-  return {category, {{std::move(code), std::move(message), Severity::Error, phase, {}}}};
+  Diagnostic diagnostic;
+  diagnostic.code = std::move(code);
+  diagnostic.message = std::move(message);
+  diagnostic.phase = phase;
+  return {category, {std::move(diagnostic)}};
 }
 template <class T> class Result {
   std::variant<T, Failure> storage_;

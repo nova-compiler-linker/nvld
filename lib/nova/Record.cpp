@@ -5,6 +5,47 @@ namespace {
 Failure abi(std::string message) {
   return fail("NOVA-L-ABI", std::move(message), FailureClass::Input, Phase::Abi);
 }
+Result<std::optional<SourceLocation>> sourceLocation(const Json &value) {
+  if (value.isNull())
+    return std::optional<SourceLocation>{};
+  auto keys = rejectUnknownKeys(value, {"path", "start", "end"});
+  if (!keys)
+    return keys.error();
+  auto path = jsonString(value, "path");
+  if (!path)
+    return path.error();
+  if (path.value().empty() || path.value().find('\0') != std::string::npos)
+    return abi("invalid source location path");
+  SourceLocation result;
+  result.path = path.value();
+  for (auto item :
+       {std::pair<const char *, SourcePoint *>{"start", &result.start}, {"end", &result.end}}) {
+    auto point = required(value, item.first);
+    if (!point)
+      return point.error();
+    keys = rejectUnknownKeys(*point.value(), {"byte", "line", "column"});
+    if (!keys)
+      return keys.error();
+    auto byte = jsonInteger(*point.value(), "byte"), line = jsonInteger(*point.value(), "line"),
+         column = jsonInteger(*point.value(), "column");
+    if (!byte)
+      return byte.error();
+    if (!line)
+      return line.error();
+    if (!column)
+      return column.error();
+    if (byte.value() < 0 || line.value() < 1 || column.value() < 1)
+      return abi("invalid source point");
+    *item.second = {static_cast<uint64_t>(byte.value()), static_cast<uint64_t>(line.value()),
+                    static_cast<uint64_t>(column.value())};
+  }
+  if (result.end.byte < result.start.byte || result.end.line < result.start.line ||
+      (result.end.line == result.start.line && result.end.column < result.start.column) ||
+      (result.end.byte == result.start.byte &&
+       (result.end.line != result.start.line || result.end.column != result.start.column)))
+    return abi("reversed/inconsistent source range");
+  return std::optional<SourceLocation>(std::move(result));
+}
 Result<Record> parseImpl(const Json &value) {
   auto keys = rejectUnknownKeys(value, {"schema", "requires", "abi", "target", "runtime", "package",
                                         "series", "variant", "interface-digests", "provides",
@@ -215,7 +256,11 @@ Result<Record> parseImpl(const Json &value) {
            operation.value() != "allocation" && operation.value() != "direct-call" &&
            operation.value() != "storage-access"))
         return abi("use evidence does not identify a valid need/operation");
-      out.uses.push_back({id.value(), operation.value(), *member.value(), *location.value()});
+      auto decodedLocation = sourceLocation(*location.value());
+      if (!decodedLocation)
+        return decodedLocation.error();
+      out.uses.push_back(
+          {id.value(), operation.value(), *member.value(), std::move(decodedLocation.value())});
     }
   }
   out.payload = value;

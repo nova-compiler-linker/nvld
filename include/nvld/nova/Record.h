@@ -16,7 +16,8 @@ struct Entry {
 };
 struct Use {
   std::string id, operation;
-  Json member, location;
+  Json member;
+  std::optional<SourceLocation> location;
 };
 struct Record {
   TargetDescriptor target;

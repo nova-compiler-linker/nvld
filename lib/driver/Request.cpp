@@ -440,6 +440,16 @@ Json diagnosticJson(const Diagnostic &d) {
     object.emplace_back("symbol", Json(d.origin.symbol));
   if (d.origin.offset)
     object.emplace_back("offset", Json(std::to_string(*d.origin.offset)));
+  if (d.location) {
+    auto point = [](const SourcePoint &p) {
+      return Json(Json::Object{{"byte", Json(static_cast<int64_t>(p.byte))},
+                               {"line", Json(static_cast<int64_t>(p.line))},
+                               {"column", Json(static_cast<int64_t>(p.column))}});
+    };
+    object.emplace_back("location", Json(Json::Object{{"path", Json(d.location->path)},
+                                                      {"start", point(d.location->start)},
+                                                      {"end", point(d.location->end)}}));
+  }
   return Json(std::move(object));
 }
 Json failureResponse(const Failure &error, const std::optional<std::string> &id) {
