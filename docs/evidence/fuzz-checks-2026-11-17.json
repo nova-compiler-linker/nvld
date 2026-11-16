@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "scope": "bounded-fuzz-smoke-not-performance",
+  "platform": "macOS-26.6-arm64-arm-64bit",
+  "machine": "arm64",
+  "source-base-commit": "198f92a08cc63db872b62261b550843139da28b7",
+  "source-snapshot-sha256": "2133812c3b16713a6b78208976fa6a2b19762d0bec6581775bbc120a91a80f6c",
+  "source-snapshot-policy": "sorted include/lib/tests/fuzz source paths then NUL and contents then NUL",
+  "seed-manifest-sha256": "0b6da0e1a3ac02a3abfab7105731137ffdfefbc570467dca3bc94a9bfd987c80",
+  "entries": [
+    {
+      "entry": "object",
+      "runs": 2000,
+      "exit-code": 0,
+      "binary-sha256": "f1b8d88162f8b2c03a56f8a6ff41648e825543bd884d865a645e4db1a171eebc",
+      "log-sha256": "bf964385076a3a840b6d178c87b03aac54c25758a623366c54662c568ec9c0ed",
+      "command": [
+        "-runs=2000",
+        "-max_len=65536",
+        "build/current-fuzz-corpus/object"
+      ],
+      "summary": [
+        "Done 2000 runs in 1 second(s)"
+      ]
+    },
+    {
+      "entry": "archive",
+      "runs": 2000,
+      "exit-code": 0,
+      "binary-sha256": "c12f465853b7cfc2d0b5991f106992f75412f93cf46273079e56cc78ccf1c868",
+      "log-sha256": "2be751b04ba08f662720531826273184cd58bca0920651e1bae0613228b47037",
+      "command": [
+        "-runs=2000",
+        "-max_len=65536",
+        "build/current-fuzz-corpus/archive"
+      ],
+      "summary": [
+        "Done 2000 runs in 7 second(s)"
+      ]
+    },
+    {
+      "entry": "protocol",
+      "runs": 2000,
+      "exit-code": 0,
+      "binary-sha256": "76f6b7be483e94ab16cb25813a479f7e130156fa1de730637d75b2b927f2d854",
+      "log-sha256": "6f1e1fc1fd0eb6f9f97efa7be86caa6c8194f7b8fe34773ca5e151a2a45f6fc7",
+      "command": [
+        "-runs=2000",
+        "-max_len=65536",
+        "build/current-fuzz-corpus/protocol"
+      ],
+      "summary": [
+        "Done 2000 runs in 1 second(s)"
+      ]
+    },
+    {
+      "entry": "image",
+      "runs": 2000,
+      "exit-code": 0,
+      "binary-sha256": "567426004a533c3a3da04673a45adfd8e1ec812bb9c009aec45401cb3bda0b61",
+      "log-sha256": "af9760ad045652f9834478675a54e70f5e94ad23f5e67475a1f5ab57e975b5ce",
+      "command": [
+        "-runs=2000",
+        "-max_len=65536",
+        "build/current-fuzz-corpus/image"
+      ],
+      "summary": [
+        "Done 2000 runs in 0 second(s)"
+      ]
+    },
+    {
+      "entry": "eh",
+      "runs": 2000,
+      "exit-code": 0,
+      "binary-sha256": "85b7bd0e4db8cdd70d12c36158da6f7412461d81d41339e875b8ffd9da318ac6",
+      "log-sha256": "d7e9ee17c9360e42c9d8d18db014e27a3bf8678b7ec835df8b4e10bb8cf46ba4",
+      "command": [
+        "-runs=2000",
+        "-max_len=65536",
+        "build/current-fuzz-corpus/eh"
+      ],
+      "summary": [
+        "Done 2000 runs in 0 second(s)"
+      ]
+    },
+    {
+      "entry": "alignment",
+      "runs": 2000,
+      "exit-code": 0,
+      "binary-sha256": "c8244b13365b8637061705130f5e8600642d6341850686b583e2e364825027a0",
+      "log-sha256": "8c23e307e9f67746be62772d338d09ddcf3e54667d69e9982bf3d1d8c78325e9",
+      "command": [
+        "-runs=2000",
+        "-max_len=65536",
+        "build/current-fuzz-corpus/alignment"
+      ],
+      "summary": [
+        "Done 2000 runs in 0 second(s)"
+      ]
+    }
+  ]
+}

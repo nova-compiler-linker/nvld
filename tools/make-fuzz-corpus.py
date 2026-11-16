@@ -78,6 +78,12 @@ syscall
     entity = {'id': digest(identity), 'identity': identity, 'contract': contract, 'contract-digest': digest(contract)}
     record = {'schema': 1, 'requires': ['nvc-2.0-static-link'], 'abi': target['abi'], 'target': target, 'runtime': runtime, 'package': {'origin': 'local:fuzz', 'namespace': 'demo', 'name': 'demo', 'version': '1.0.0'}, 'series': 'v1', 'variant': 'default', 'interface-digests': [], 'provides': [entity], 'needs': [], 'initialization': [], 'extensions': {'nvc-2.0-static-link': {'semantic-baseline': 'nova-2.0-2026-10-15', 'triple': 'x86_64-unknown-linux-gnu', 'data-layout': 'e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-f80:128-n8:16:32:64-S128', 'module': 'app', 'entry': {'id': entity['id'], 'symbol': contract['symbol'], 'execution': 'sync', 'params': [], 'result': 'int', 'c-adapter': 'main'}, 'uses': []}}}
     write('protocol', 'record.json', jcs(record))
+    write('protocol', 'archive-script', b'/* GNU static archive script */ GROUP ( /usr/lib/libm.a AS_NEEDED ( libaux.a ) )')
+    declarations = json.loads(jcs(record))
+    for row in declarations['provides']:
+        row.pop('id'); row.pop('contract-digest')
+    declarations['extensions']['nvc-2.0-static-link']['entry']['id'] = identity
+    write('protocol', 'declarations.json', jcs(declarations))
     write('protocol', 'record.abi', frame('NOVAABI1', record))
     zero = 'sha256:' + '0' * 64
     file = {'path': 'app.o', 'kind': 'object', 'digest': zero}
