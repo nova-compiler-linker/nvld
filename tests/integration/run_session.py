@@ -73,3 +73,23 @@ with tempfile.TemporaryDirectory(prefix='nvld-session-') as temp:
         assert cli(['--request',str(root/'absent.json')],2)['request-id'] is None
         write('malformed.json',{'request-id':'retained-id','schema':999})
         assert cli(['--request',str(root/'malformed.json')],2)['request-id']=='retained-id'
+
+        if len(sys.argv)>5:
+            mapping=json.loads((root/'cli-map.json').read_text())
+            samples=[]
+            for object in mapping['objects']:
+                for section in object['sections']:
+                    for placement in section['placements']:
+                        if placement['orderable'] and int(placement['input-size'],16):
+                            samples.append({'address':placement['address'],'length':int(placement['input-size'],16),'kind':'code' if int(section['flags'],16)&4 else 'readonly'})
+            write('samples.json',{'schema':1,'target':sdk['triple'],'image-digest':mapping['image']['digest'],'phases':[{'id':'startup','weight':1,'page-budget':3,'samples':samples}]})
+            importer=subprocess.run([sys.argv[5],str(root/'cli-map.json'),str(root/'samples.json'),str(root/'imported-profile.json')],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+            assert importer.returncode==0,(importer.stdout,importer.stderr)
+            assert json.loads(importer.stdout)['statistics']['mapped-samples']>0
+            imported=copy.deepcopy(request);imported['outputs']['primary']='program-imported'
+            imported['extensions']['nvc-2.0-static-link']['optimizations']['startup-order']={'mode':'joint','profile':file('imported-profile.json'),'candidate-budget':32}
+            write('request-imported.json',imported)
+            assert cli(['--request',str(root/'request-imported.json')])['status']=='ok'
+            before=digest('samples.json')
+            alias=subprocess.run([sys.argv[5],str(root/'cli-map.json'),str(root/'samples.json'),str(root/'samples.json')],stdout=subprocess.PIPE,text=True)
+            assert alias.returncode==2 and digest('samples.json')==before

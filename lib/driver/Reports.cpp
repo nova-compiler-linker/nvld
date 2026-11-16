@@ -257,9 +257,11 @@ Result<Json> buildLinkMap(const ResourcePlan &resources, const ImageLayout &layo
                            {"address", address(p.address.value)},
                            {"file-offset", p.file ? address(p.file->value) : Json()},
                            {"tls-offset", p.tls ? address(p.tls->value) : Json()},
-                           {"size", address(c.size)}});
+                           {"size", address(c.size)},
+                           {"orderable", Json(c.orderable)}});
         }
       inputSections.emplace_back(Json::Object{{"elf-index", number(i)},
+                                              {"type", number(s.type)},
                                               {"name", Json(s.name)},
                                               {"size", address(s.size)},
                                               {"alignment", address(s.alignment)},
