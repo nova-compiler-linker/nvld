@@ -83,6 +83,8 @@ build/debug/nvld --request /absolute/path/link.json \
 
 `nvld-object-bind INPUT.o RECORD.json OUTPUT.o` 为真实后端对象附加生产者提供的 ABI 记录；保留原节／符号／重定位，核对 ELF 提供者并原子写出。详细边界见[对象交接](docs/object-bind.md)。
 
+[编译器链接入口](docs/compiler-link.md) `nvld-compiler-link` 为显式 SDK、对象角色和输出组装严格请求，再进入同一自研会话；可配合 NVC 的源码编译流程。
+
 地址样本可通过 `nvld-profile-import MAP.json SAMPLES.json PROFILE.json` 还原成 N3 输入；格式和未归属区间政策见 [采集交接](docs/profile-import.md)。
 
 优化配置放在请求的 `extensions.nvc-2.0-static-link.optimizations`。N1 比较自己的顺序基线；N2 验证有序归档、强弱／COMMON、COMDAT、归档组和 TLS 规范化的当前读取；TLS 改写对象额外绑定控制字节，未覆盖或资源不足时明确走完整解析；N3 需要绑定当前对象摘要的 profile。当前没有真实性能收益结论。
