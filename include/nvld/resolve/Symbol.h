@@ -62,11 +62,13 @@ class SymbolTable {
   NamePool &names_;
   std::unordered_map<std::string_view, SymbolId> lookup_;
   std::vector<SymbolState> symbols_;
+  std::vector<SymbolId> changes_;
   SymbolObserver *observer_;
 
 public:
   explicit SymbolTable(NamePool &names, SymbolObserver *observer = nullptr)
       : names_(names), observer_(observer) {}
+  const std::vector<SymbolId> &changes() const { return changes_; }
   void detachObserver() { observer_ = nullptr; }
   Result<SymbolId> intern(std::string_view name);
   std::optional<SymbolId> find(std::string_view name) const;

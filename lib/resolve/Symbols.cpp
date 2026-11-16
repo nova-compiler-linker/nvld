@@ -111,8 +111,10 @@ Result<bool> SymbolTable::define(SymbolId id, Definition next, ReasonId reason) 
     changed = true;
     decision = DecisionKind::Definition;
   }
-  if (changed)
+  if (changed) {
     ++state.generation;
+    changes_.push_back(id);
+  }
   if (observer_)
     observer_->decided(text, {decision, id, incomingSource, reason, state.generation}, state);
   return changed;
@@ -148,8 +150,10 @@ Result<bool> SymbolTable::reference(SymbolId id, bool strong, uint8_t type, uint
     state.visibility = v;
     changed = true;
   }
-  if (changed)
+  if (changed) {
     ++state.generation;
+    changes_.push_back(id);
+  }
   if (observer_)
     observer_->decided(text, {DecisionKind::Reference, id, {}, reason, state.generation}, state);
   return changed;

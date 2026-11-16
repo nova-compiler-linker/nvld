@@ -2,7 +2,7 @@
 #include "nvld/resolve/Resolution.h"
 #include "nvld/support/Json.h"
 namespace nvld::cache {
-inline constexpr int64_t shapeVersion = 2, policyVersion = 2;
+inline constexpr int64_t shapeVersion = 2, policyVersion = 3;
 struct ResolutionShape {
   Json declarations;
   Digest digest;

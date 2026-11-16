@@ -1,4 +1,5 @@
 #include "nvld/cache/Certificate.h"
+#include "nvld/input/Preparation.h"
 #include <algorithm>
 namespace nvld::cache {
 namespace {
@@ -60,10 +61,10 @@ Result<PersistentObject> decodeObjectKey(const Json &value) {
   return result;
 }
 CertificateRecorder::CertificateRecorder(const InputStore &store, const InputGraph &graph,
-                                         Json environment, std::string build)
-    : store_(store), graph_(graph), environment_(std::move(environment)), build_(std::move(build)) {
-
-}
+                                         Json environment, std::string build,
+                                         PreparedInputs *prepared)
+    : store_(store), graph_(graph), environment_(std::move(environment)), build_(std::move(build)),
+      preparation_(prepared) {}
 void CertificateRecorder::read(std::string kind, Json key, Json value) {
   if (reads_.size() + decisions_.size() >= 4000000) {
     unsupported_ = "event-budget";
@@ -96,6 +97,21 @@ void CertificateRecorder::decided(std::string_view name, const SymbolDecision &d
 }
 void CertificateRecorder::prepared(InputOccurrenceId occurrence, std::optional<uint32_t> member,
                                    const elf::ObjectFile &object) {
+  if (occurrence.index >= graph_.occurrences.size()) {
+    failure_ = bad("prepared occurrence is outside input graph");
+    return;
+  }
+  auto key = objectKey(occurrence, member);
+  auto encoded = canonicalJson(key);
+  if (!encoded) {
+    failure_ = encoded.error();
+    return;
+  }
+  auto old = prepared_.find(encoded.value());
+  if (old != prepared_.end()) {
+    read("object-shape", std::move(key), Json(digestString(old->second)));
+    return;
+  }
   auto shape = resolutionShape(object);
   if (!shape) {
     failure_ = shape.error();
@@ -103,22 +119,36 @@ void CertificateRecorder::prepared(InputOccurrenceId occurrence, std::optional<u
   }
   if (!shape.value().unsupported.empty() && unsupported_.empty())
     unsupported_ = shape.value().unsupported[0];
-  auto key = objectKey(occurrence, member);
-  auto encoded = canonicalJson(key);
-  if (!encoded) {
-    failure_ = encoded.error();
-    return;
-  }
-  if (prepared_.insert(encoded.value()).second) {
+  prepared_.emplace(encoded.value(), shape.value().digest);
+  {
     std::string memberName;
     if (member) {
-      auto archive = readArchive(
-          Bytes(store_.get(graph_.occurrences[occurrence.index].snapshot).contents.bytes));
-      if (!archive || *member >= archive.value().members.size()) {
+      const ArchiveIndex *index = nullptr;
+      if (preparation_) {
+        auto prepared = preparation_->archive(occurrence);
+        if (!prepared) {
+          failure_ = prepared.error();
+          return;
+        }
+        index = prepared.value();
+      } else {
+        auto snapshot = graph_.occurrences[occurrence.index].snapshot;
+        auto found = archives_.find(snapshot);
+        if (found == archives_.end()) {
+          auto archive = readArchive(Bytes(store_.get(snapshot).contents.bytes));
+          if (!archive) {
+            failure_ = archive.error();
+            return;
+          }
+          found = archives_.emplace(snapshot, std::move(archive.value())).first;
+        }
+        index = &found->second;
+      }
+      if (*member >= index->members.size()) {
         failure_ = bad("prepared member identity missing");
         return;
       }
-      memberName = archive.value().members[*member].name;
+      memberName = index->members[*member].name;
     }
     shapes_.emplace_back(Json::Object{{"object-key", key},
                                       {"member-name", Json(std::move(memberName))},

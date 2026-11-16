@@ -138,7 +138,8 @@ class Session {
         }
       } else
         result_.statistics.cacheReason = "refresh";
-      recorder_.emplace(inputs_->store, inputs_->graph, environment_, producerBuild());
+      recorder_.emplace(inputs_->store, inputs_->graph, environment_, producerBuild(),
+                        preparation_.get());
     }
     auto resolved = resolveInputs(inputs_->store, inputs_->graph, options,
                                   recorder_ ? &*recorder_ : nullptr, preparation_.get());
@@ -175,6 +176,7 @@ class Session {
     if (!resolved)
       return resolved.error();
     result_.statistics.preparation = preparation_->statistics();
+    result_.statistics.resolution = resolved.value().data->statistics;
     result_.statistics.objects = resolved.value().data->objects.size();
     for (const auto &object : resolved.value().data->objects) {
       if (object.key.member)

@@ -18,7 +18,9 @@ class CertificateRecorder : public ResolutionObserver {
   std::string build_;
   Json::Array shapes_, reads_, decisions_;
   std::vector<ObjectKey> owners_;
-  std::set<std::string> prepared_;
+  std::map<std::string, Digest> prepared_;
+  PreparedInputs *preparation_;
+  std::map<SnapshotId, ArchiveIndex> archives_;
   uint64_t event_ = 0;
   std::optional<Failure> failure_;
   std::string unsupported_;
@@ -27,7 +29,7 @@ class CertificateRecorder : public ResolutionObserver {
 
 public:
   CertificateRecorder(const InputStore &store, const InputGraph &graph, Json environment,
-                      std::string build);
+                      std::string build, PreparedInputs *prepared = nullptr);
   void readSymbol(std::string_view name, const SymbolState &state) override;
   void decided(std::string_view name, const SymbolDecision &decision,
                const SymbolState &state) override;

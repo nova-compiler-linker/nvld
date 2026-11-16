@@ -43,7 +43,11 @@ std::vector<bool> previewSections(const elf::ObjectFile &object,
                                   ResolutionObserver *observer = nullptr);
 bool candidateQualifies(const elf::ObjectFile &object, const std::vector<bool> &kept,
                         const SymbolState &state, std::string_view name);
+struct ResolutionStatistics {
+  uint64_t archiveVisits = 0, archiveStateChecks = 0, archiveQueries = 0, candidateProbes = 0;
+};
 struct ResolutionData {
+  ResolutionStatistics statistics;
   NamePool names;
   SymbolTable symbols;
   ReasonGraph reasons;

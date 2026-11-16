@@ -1,6 +1,8 @@
 #include "nvld/resolve/Resolution.h"
 #include "nvld/input/Preparation.h"
 #include "nvld/target/Boundaries.h"
+#include <algorithm>
+
 #include <queue>
 #include <set>
 namespace nvld {
@@ -242,13 +244,22 @@ class Engine {
     if (!parsed)
       return parsed.error();
     const auto &index = *parsed.value();
+    ++data_->statistics.archiveVisits;
     std::priority_queue<uint32_t, std::vector<uint32_t>, std::greater<uint32_t>> queue;
     std::set<uint32_t> queued;
     std::map<uint32_t, std::set<uint32_t>> triggers;
     std::map<uint32_t, uint64_t> queried;
+    size_t changeCursor = 0;
     auto update = [&]() {
-      for (uint32_t i = 0; i < data_->symbols.all().size(); ++i) {
-        SymbolId id{i};
+      const auto &changes = data_->symbols.changes();
+      std::vector<SymbolId> dirty(changes.begin() + static_cast<ptrdiff_t>(changeCursor),
+                                  changes.end());
+      changeCursor = changes.size();
+      std::sort(dirty.begin(), dirty.end());
+      dirty.erase(std::unique(dirty.begin(), dirty.end()), dirty.end());
+      for (auto id : dirty) {
+        uint32_t i = id.index;
+        ++data_->statistics.archiveStateChecks;
         const auto &state = data_->symbols.read(id);
         if (!state.unresolvedStrong() && state.definition.kind != DefinitionKind::Common)
           continue;
@@ -257,6 +268,7 @@ class Engine {
           continue;
         queried[i] = state.generation;
         const auto &members = index.candidates(data_->symbols.name(id));
+        ++data_->statistics.archiveQueries;
         if (observer_)
           observer_->archiveQuery(occurrence.id, data_->symbols.name(id), members);
         for (auto m : members) {
@@ -291,11 +303,13 @@ class Engine {
         continue;
       auto kept = preview(*prepared.value().second);
       std::optional<SymbolId> trigger;
-      for (auto i : triggers[member])
+      for (auto i : triggers[member]) {
+        ++data_->statistics.candidateProbes;
         if (qualifies(*prepared.value().second, kept, SymbolId{i})) {
           trigger = SymbolId{i};
           break;
         }
+      }
       if (!trigger)
         continue;
       const auto &state = data_->symbols.read(*trigger);
