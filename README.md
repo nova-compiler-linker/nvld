@@ -1,0 +1,75 @@
+# NVLD
+
+NVLD 是 Nova 工具链的静态链接器项目。目标是将独立编译的 Nova 模块、原生对象和固定 GNU SDK 链接为 Linux x86-64 静态 ELF，并在链接阶段检查跨模块 ABI。
+
+**当前状态：完整架构设计已认可，链接器核心尚未实现。** 仓库目前包含研究设计、工程契约、详细架构、可编辑流程图和机制探针。已有探针不能替代 NVLD／改造版 LLD 的运行与性能验收。
+
+## 目标
+
+- 在 NVLD 进程内完成 ELF／归档读取、符号解析、节布局、AMD64 重定位和 ELF 写出。
+- 支持固定 GNU 静态 SDK 所需的 COMMON、COMDAT、归档组、GOT、TLS、IFUNC、初始化数组和异常展开。
+- 接入 `nvc --emit=exe`、真实 Nova Runtime、`uni` 和 C++ `math` 包，校验入口、函数契约和冻结类布局。
+- 实现三项独立创新设计，并分别提供 NVLD 与 LLD 的接入和实验路径。
+
+目标产物为小端 ELF64 `ET_EXEC`，没有解释器或动态段。当前范围不包含动态链接、PIE、LTO、多架构、通用链接脚本和完整包管理器。完整功能矩阵见[编码规格](docs/architecture/04-implementation-plan.md)。
+
+## 三项研究设计
+
+| 设计 | 机制 | 对应问题 |
+| --- | --- | --- |
+| N1 精确对齐扫描 | 将连续节布局表示为可组合的游标函数 | 在保持顺序布局结果的条件下并行计算偏移 |
+| N2 解析决策证书 | 验证正向、负向查询和候选选择条件后复用解析结果 | 减少编辑后重复解析，同时正确响应提供者变化 |
+| N3 启动联合排序 | 保持 RX／R 权限分离，联合优化阶段触页预算 | 协调启动代码和只读数据的布局 |
+
+近三年工作来源、A→B 推导、与已有方案的差异和验收标准见[研究设计](docs/research.md)。算法收益留待完整实现后的双系统实验确认。
+
+## 文档入口
+
+| 文档 | 内容 |
+| --- | --- |
+| [架构总览](docs/architecture/README.md) | 阶段、核心 API、所有权、稳定 ID、并行和失败模型 |
+| [输入与解析](docs/architecture/01-input-and-resolution.md) | 请求／SDK、ELF／归档、符号状态、COMDAT、Nova ABI 与入口 |
+| [镜像与 AMD64](docs/architecture/02-image-and-target.md) | 特殊节、TLS／IFUNC、布局、重定位、补丁和原子发布 |
+| [研究集成](docs/architecture/03-research-integration.md) | 三项机制的具体接口、证书／profile 格式及 LLD 适配 |
+| [编码规格](docs/architecture/04-implementation-plan.md) | 文件职责、构建结构、约 25k 核心代码预算和实施顺序 |
+| [工程契约](docs/engineering-contract.md) | 机器协议、对象记录、完整工具链交付要求 |
+| [LLD 参考记录](docs/architecture/lld-reference.md) | 固定源码快照、借鉴点和架构取舍 |
+| [协作规则](AGENTS.md) | 后续实现必须遵守的边界和验证要求 |
+
+架构图：[预览](docs/architecture/pipeline.png) · [可编辑 draw.io 文件](docs/architecture/pipeline.drawio)。历史讨论稿保存在 [docs/archive/](docs/archive/)，不作为当前实现依据。
+
+## 仓库结构
+
+```text
+docs/
+  research.md                 研究设计与创新依据
+  engineering-contract.md     对外接口与工程需求
+  architecture/               完整架构与编码规格
+  evidence/                   已保存的机制探针结果
+  archive/                    历史设计记录
+tools/
+  probe_novelty.py             算法模型和原版 LLD 探针
+```
+
+未来生产源码的目录和 CMake target 已在编码规格中定义，目前尚无可构建的 `nvld` 可执行程序。
+
+## 运行已有探针
+
+需要 Python 3，以及支持 Linux x86-64 ELF 的 LLVM `clang`、`ld.lld` 和 `llvm-ar`。在仓库根目录执行：
+
+```sh
+python3 tools/probe_novelty.py \
+  --clang /path/to/clang \
+  --lld /path/to/ld.lld \
+  --ar /path/to/llvm-ar
+```
+
+探针在临时目录生成对象与 ELF，完成断言后清理，向 stdout 输出 JSON。它不执行 Linux ELF，也不测量运行加速。省略参数时会尝试 PATH 和本机 Homebrew LLVM 安装；需要复现具体工具版本时应显式指定路径。
+
+已保存结果见 [novelty-probes.json](docs/evidence/novelty-probes.json)。其中工具版本属于历史探针环境，不是现代 LLD 的最终竞争基线。
+
+## 实现方向
+
+宿主实现采用 C++17，独立 `nvld_core`，不链接 LLVM／LLD 库。完整系统按编码规格的 I0–I7 依赖顺序实施，核心代码预算约 25k 行，测试、采集工具与 LLD 适配另计。
+
+三项机制与普通核心的执行关系为：N2 解析或恢复 → 当前 Nova ABI 检查 → 资源与大小冻结 → N3 合法排序 → N1 定址 → 当前重定位与 ELF 发布。阶段检查服务于同一个完整交付。

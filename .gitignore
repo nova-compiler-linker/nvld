@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+._*
+
+# Build and local configuration
+/build/
+/build-*/
+/out/
+CMakeUserPresets.json
+compile_commands.json
+
+# Linker and experiment scratch data
+/cache/
+/.cache/
+/tmp/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/

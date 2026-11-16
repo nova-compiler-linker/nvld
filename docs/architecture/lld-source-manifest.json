@@ -1,0 +1,101 @@
+{
+  "commit": "8345985565b9c9eb8bc9199eac2242dc5af1acbc",
+  "files": [
+    {
+      "path": "lld/ELF/Driver.cpp",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/Driver.cpp",
+      "sha256": "f5226308a9f48a0e27d5e635d9ca74459c18baae32e276a2703fe5c016781c89",
+      "lines": 3646
+    },
+    {
+      "path": "lld/ELF/InputFiles.h",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/InputFiles.h",
+      "sha256": "a5dc550b23b679d23454ada5fed8b357b31c8849c15943b83ccb233a1a4575f0",
+      "lines": 402
+    },
+    {
+      "path": "lld/ELF/InputFiles.cpp",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/InputFiles.cpp",
+      "sha256": "0eb870f0b702f031633e965be82e3c9993d0966f4475ed07be70c5bfe0cfe092",
+      "lines": 2115
+    },
+    {
+      "path": "lld/ELF/Symbols.h",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/Symbols.h",
+      "sha256": "fddd1ac66ed4ded075a50c10ab331916f409daeb8d86aeba3c643fc71bbeb265",
+      "lines": 551
+    },
+    {
+      "path": "lld/ELF/Symbols.cpp",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/Symbols.cpp",
+      "sha256": "a520f9020097c831dcbb479593143563109c1f0d36d007432ded868e73f2f075",
+      "lines": 707
+    },
+    {
+      "path": "lld/ELF/SymbolTable.cpp",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/SymbolTable.cpp",
+      "sha256": "dbe2f21b08c8922b227c979fc8f8c8d4922f2dbee51eb305c210abe2d84ccb9a",
+      "lines": 327
+    },
+    {
+      "path": "lld/ELF/InputSection.h",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/InputSection.h",
+      "sha256": "0282643cbe6ac36ad7a2a67ec7d0599d12ccdb9dc1e6bd36bff5bebf1b543fc9",
+      "lines": 546
+    },
+    {
+      "path": "lld/ELF/InputSection.cpp",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/InputSection.cpp",
+      "sha256": "c4b7ef650934c60a14e4260fc89a08e3f943f8144c1e8b457c28ec87436bd02d",
+      "lines": 1623
+    },
+    {
+      "path": "lld/ELF/OutputSections.cpp",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/OutputSections.cpp",
+      "sha256": "f71ad8b6ba1d72c34a88d248393b1db756e23b6ac50c053e7dd703ee7121c1c3",
+      "lines": 967
+    },
+    {
+      "path": "lld/ELF/LinkerScript.cpp",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/LinkerScript.cpp",
+      "sha256": "3b4e159ff79a6cb646f0f8df191511c0237af613b54b2de73066fce0c2faf664",
+      "lines": 1984
+    },
+    {
+      "path": "lld/ELF/Writer.cpp",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/Writer.cpp",
+      "sha256": "fbdbfd87a94b82f3f1f5316c26206d321d10b9b97c66cde4b726187d17cac183",
+      "lines": 3097
+    },
+    {
+      "path": "lld/ELF/Relocations.cpp",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/Relocations.cpp",
+      "sha256": "06a75614339f405250d1738c89ea988f8531f313133d811b3979c8f579c61bf8",
+      "lines": 2052
+    },
+    {
+      "path": "lld/ELF/Arch/X86_64.cpp",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/Arch/X86_64.cpp",
+      "sha256": "2840e02ba08e5ef7c3182887f42d817efbc98bd1df4b9405dc59e3c9e0970a49",
+      "lines": 1770
+    },
+    {
+      "path": "lld/ELF/SyntheticSections.cpp",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/SyntheticSections.cpp",
+      "sha256": "4c48e71f984999b9e9df0a128c90bc993de16e30068b3fd2803a5991d44169c5",
+      "lines": 4726
+    },
+    {
+      "path": "lld/ELF/BPSectionOrderer.cpp",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/ELF/BPSectionOrderer.cpp",
+      "sha256": "b0f97f796d75e9adc7cb00a8390bdf4d449fab50d53e31470717232022beb034",
+      "lines": 102
+    },
+    {
+      "path": "lld/include/lld/Common/BPSectionOrdererBase.inc",
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/8345985565b9c9eb8bc9199eac2242dc5af1acbc/lld/include/lld/Common/BPSectionOrdererBase.inc",
+      "sha256": "9e221a0352ac35da8d6efa636218297c9664f6ab0a4054b0a361a50d1515bf2d",
+      "lines": 490
+    }
+  ]
+}
