@@ -67,40 +67,7 @@ class Engine {
     return std::make_pair(key, std::move(object));
   }
   std::vector<bool> preview(const elf::ObjectFile &object) {
-    std::vector<bool> kept(object.sections.size(), true);
-    if (!kept.empty())
-      kept[0] = false;
-    for (size_t i = 1; i < object.sections.size(); ++i)
-      if (object.sections[i].flags & elf::exclude)
-        kept[i] = false;
-    std::set<std::string> local;
-    for (const auto &group : object.groups) {
-      if (!group.comdat)
-        continue;
-      auto old = data_->groups.find(group.signature);
-      std::optional<GroupOwner> owner;
-      if (old != data_->groups.end())
-        owner = old->second;
-      if (observer_)
-        observer_->groupQuery(group.signature, owner);
-      if (owner || !local.insert(group.signature).second)
-        for (auto i : group.members)
-          kept[i] = false;
-    }
-    // Associated metadata follows a discarded target before demand discovery.
-    bool changed;
-    do {
-      changed = false;
-      for (size_t i = 1; i < object.sections.size(); ++i) {
-        const auto &section = object.sections[i];
-        if (kept[i] && (section.flags & elf::linkOrder) && section.link < kept.size() &&
-            !kept[section.link]) {
-          kept[i] = false;
-          changed = true;
-        }
-      }
-    } while (changed);
-    return kept;
+    return previewSections(object, data_->groups, observer_);
   }
   bool definitionKept(const elf::ObjectFile &object, const elf::Symbol &symbol,
                       const std::vector<bool> &kept) const {
@@ -111,25 +78,8 @@ class Engine {
   }
   bool qualifies(const elf::ObjectFile &object, const std::vector<bool> &kept,
                  SymbolId trigger) const {
-    const auto &state = data_->symbols.read(trigger);
-    if (!state.unresolvedStrong() && state.definition.kind != DefinitionKind::Common)
-      return false;
-    auto name = data_->symbols.name(trigger);
-    for (const auto &s : object.symbols) {
-      if (s.name != name || !definitionKept(object, s, kept))
-        continue;
-      if (state.unresolvedStrong())
-        return true;
-      if (s.binding != elf::global || s.kind != elf::SymbolSection::Regular)
-        continue;
-      const auto &section = object.sections[s.sectionIndex];
-      bool tls = state.definition.type == elf::tlsType;
-      if (section.executable() || section.isTls() != tls)
-        continue;
-      if (s.type == elf::noType || s.type == elf::object || (tls && s.type == elf::tlsType))
-        return true;
-    }
-    return false;
+    return candidateQualifies(object, kept, data_->symbols.read(trigger),
+                              data_->symbols.name(trigger));
   }
   Result<ResolvedObject> planActivation(const InputOccurrence &occurrence,
                                         std::optional<uint32_t> member,
@@ -477,12 +427,17 @@ public:
     if (!initialized)
       return initialized.error();
     std::set<uint32_t> explicitObjects;
-    std::optional<uint32_t> previous;
+    std::optional<size_t> previous;
+    std::map<uint32_t, size_t> nodeOf;
+    for (size_t i = 0; i < graph_.nodes.size(); ++i)
+      for (auto occurrence : graph_.nodes[i].occurrences)
+        nodeOf[occurrence.index] = i;
     for (const auto &item : admissions) {
       if (item.occurrence.index >= graph_.occurrences.size() ||
-          (previous && item.occurrence.index < *previous))
+          !nodeOf.count(item.occurrence.index) ||
+          (previous && nodeOf.at(item.occurrence.index) < *previous))
         return fail("NOVA-L-CACHE-REPLAY", "invalid recorded input order");
-      previous = item.occurrence.index;
+      previous = nodeOf.at(item.occurrence.index);
       const auto &occurrence = graph_.occurrences[item.occurrence.index];
       if ((occurrence.kind == InputKind::Archive) != bool(item.member))
         return fail("NOVA-L-CACHE-REPLAY", "recorded object kind mismatch");
@@ -499,11 +454,15 @@ public:
         if (index.value()->members[*item.member].name != item.memberName)
           return fail("NOVA-L-CACHE-REPLAY", "recorded member identity changed");
         auto trigger = data_->symbols.find(item.trigger);
-        if (!trigger || !data_->symbols.get(*trigger).unresolvedStrong())
+        if (!trigger || (!data_->symbols.get(*trigger).unresolvedStrong() &&
+                         data_->symbols.get(*trigger).definition.kind != DefinitionKind::Common))
           return fail("NOVA-L-CACHE-REPLAY", "recorded trigger is no longer unresolved");
         Reason query;
         query.kind = ReasonKind::ArchiveQuery;
-        query.parent = data_->symbols.get(*trigger).firstStrong;
+        const auto &state = data_->symbols.get(*trigger);
+        query.parent = state.firstStrong;
+        if (!query.parent.valid() && state.definition.source.object.valid())
+          query.parent = data_->objects[state.definition.source.object.index].reason;
         query.symbol = item.trigger;
         query.detail = store_.get(occurrence.snapshot).contents.path.string();
         auto reason = data_->reasons.append(std::move(query));

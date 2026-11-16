@@ -26,7 +26,7 @@ void run() {
   CHECK(changed && old.value().digest != changed.value().digest);
   object.symbols[1].kind = elf::SymbolSection::Common;
   changed = cache::resolutionShape(object);
-  CHECK(changed && changed.value().unsupported == std::vector<std::string>{"common"});
+  CHECK(changed && changed.value().unsupported.empty());
   object.symbols[1].size++;
   auto common = cache::resolutionShape(object);
   CHECK(common && common.value().digest != changed.value().digest);

@@ -63,6 +63,10 @@ Json symbolState(const SymbolState &state) {
 }
 Result<ResolutionShape> resolutionShape(const elf::ObjectFile &object) {
   Json::Array sections, symbols, relocations, groups;
+  bool controlBytes = false;
+  for (const auto &relocation : object.relocations)
+    controlBytes |= relocation.type == 19 || relocation.type == 20 || relocation.type == 34 ||
+                    relocation.type == 35;
   std::set<std::string> unsupported;
   for (uint32_t i = 0; i < object.sections.size(); ++i) {
     const auto &s = object.sections[i];
@@ -75,8 +79,14 @@ Result<ResolutionShape> resolutionShape(const elf::ObjectFile &object) {
         return bytes.error();
       row.emplace_back("eh-bytes", Json(digestString(sha256(bytes.value()))));
     }
-    if (s.flags & elf::linkOrder)
-      unsupported.insert("link-order");
+    if (controlBytes && s.allocated()) {
+      row.emplace_back("control-size", Json(unsignedHex(s.size)));
+      row.emplace_back("control-alignment", Json(unsignedHex(s.alignment)));
+      auto bytes = object.sectionData(i);
+      if (!bytes)
+        return bytes.error();
+      row.emplace_back("control-bytes", Json(digestString(sha256(bytes.value()))));
+    }
     sections.emplace_back(std::move(row));
   }
   for (uint32_t i = 0; i < object.symbols.size(); ++i) {
@@ -91,7 +101,10 @@ Result<ResolutionShape> resolutionShape(const elf::ObjectFile &object) {
     if (s.kind == elf::SymbolSection::Common) {
       row.emplace_back("size", Json(unsignedHex(s.size)));
       row.emplace_back("alignment", Json(unsignedHex(s.value)));
-      unsupported.insert("common");
+    }
+    if (controlBytes) {
+      row.emplace_back("control-value", Json(unsignedHex(s.value)));
+      row.emplace_back("control-symbol-size", Json(unsignedHex(s.size)));
     }
     symbols.emplace_back(std::move(row));
   }
@@ -101,9 +114,7 @@ Result<ResolutionShape> resolutionShape(const elf::ObjectFile &object) {
                      {"ordinal", number(r.ordinal)},
                      {"symbol", number(r.symbol)},
                      {"type", number(r.type)}};
-    if (r.type == 19 || r.type == 20 || r.type == 34 || r.type == 35)
-      unsupported.insert("tls-normalization");
-    if (object.sections[r.sourceSection].name == ".eh_frame") {
+    if (controlBytes || object.sections[r.sourceSection].name == ".eh_frame") {
       row.emplace_back("offset", Json(unsignedHex(r.offset)));
       row.emplace_back("addend", Json(unsignedHex(static_cast<uint64_t>(r.addend))));
     }
@@ -116,7 +127,6 @@ Result<ResolutionShape> resolutionShape(const elf::ObjectFile &object) {
     groups.emplace_back(Json::Object{{"signature", Json(g.signature)},
                                      {"comdat", Json(g.comdat)},
                                      {"members", Json(std::move(members))}});
-    unsupported.insert("comdat");
   }
   Json declarations(Json::Object{{"shape-version", Json(shapeVersion)},
                                  {"first-global", number(object.firstGlobal)},

@@ -37,6 +37,11 @@ public:
   virtual void groupQuery(std::string_view, const std::optional<GroupOwner> &) {}
   virtual void admitted(const ResolvedObject &) {}
 };
+std::vector<bool> previewSections(const elf::ObjectFile &object,
+                                  const std::map<std::string, GroupOwner> &groups,
+                                  ResolutionObserver *observer = nullptr);
+bool candidateQualifies(const elf::ObjectFile &object, const std::vector<bool> &kept,
+                        const SymbolState &state, std::string_view name);
 struct ResolutionData {
   NamePool names;
   SymbolTable symbols;

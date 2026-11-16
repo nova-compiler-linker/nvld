@@ -62,9 +62,7 @@ Result<PersistentObject> decodeObjectKey(const Json &value) {
 CertificateRecorder::CertificateRecorder(const InputStore &store, const InputGraph &graph,
                                          Json environment, std::string build)
     : store_(store), graph_(graph), environment_(std::move(environment)), build_(std::move(build)) {
-  for (const auto &node : graph.nodes)
-    if (node.group)
-      unsupported_ = "archive-group";
+
 }
 void CertificateRecorder::read(std::string kind, Json key, Json value) {
   if (reads_.size() + decisions_.size() >= 4000000) {
@@ -142,8 +140,7 @@ void CertificateRecorder::archiveQuery(InputOccurrenceId occurrence, std::string
 }
 void CertificateRecorder::groupQuery(std::string_view name,
                                      const std::optional<GroupOwner> &owner) {
-  if (unsupported_.empty())
-    unsupported_ = "comdat";
+
   Json observed;
   if (owner && owner->object.index < owners_.size())
     observed = Json(Json::Object{{"owner", objectKey(owners_[owner->object.index].occurrence,
@@ -161,6 +158,16 @@ void CertificateRecorder::admitted(const ResolvedObject &object) {
   for (bool value : object.keptSections)
     kept.emplace_back(value);
   write("admit", objectKey(object.key.occurrence, object.key.member), Json(std::move(kept)));
+}
+Json groupOwners(const ResolutionData &data) {
+  Json::Array groups;
+  for (const auto &entry : data.groups) {
+    const auto &object = data.objects[entry.second.object.index];
+    groups.emplace_back(Json::Object{{"signature", Json(entry.first)},
+                                     {"owner", objectKey(object.key.occurrence, object.key.member)},
+                                     {"group", number(entry.second.group)}});
+  }
+  return Json(std::move(groups));
 }
 Json finalBindings(const ResolutionData &data) {
   std::vector<ObjectKey> owners;
@@ -210,22 +217,24 @@ Result<Certificate> CertificateRecorder::finish(const ResolvedLink &link) {
   if (!target)
     return target.error();
   auto occurrences = environment_.get("input-occurrences");
-  return Certificate{
-      Json(Json::Object{{"schema", number(1)},
-                        {"producer-build", Json(build_)},
-                        {"policy-version", Json(policyVersion)},
-                        {"target-key", Json(digestString(target.value()))},
-                        {"environment-key", Json(digestString(environment.value()))},
-                        {"coverage", Json(Json::Array{Json("ordinary-archive"), Json("weak")})},
-                        {"input-occurrences", occurrences ? *occurrences : Json(Json::Array{})},
-                        {"object-shapes", Json(std::move(shapes_))},
-                        {"reads", Json(std::move(reads_))},
-                        {"decisions", Json(std::move(decisions_))},
-                        {"admitted-order", Json(std::move(admitted))},
-                        {"group-owners", Json(Json::Array{})},
-                        {"final-bindings", finalBindings(*link.data)},
-                        {"reference-origins", Json(std::move(origins))},
-                        {"diagnostic-events", Json(Json::Array{})}})};
+  return Certificate{Json(Json::Object{
+      {"schema", number(1)},
+      {"producer-build", Json(build_)},
+      {"policy-version", Json(policyVersion)},
+      {"target-key", Json(digestString(target.value()))},
+      {"environment-key", Json(digestString(environment.value()))},
+      {"coverage",
+       Json(Json::Array{Json("ordinary-archive"), Json("weak"), Json("common"), Json("comdat"),
+                        Json("archive-group"), Json("tls-normalization"), Json("link-order")})},
+      {"input-occurrences", occurrences ? *occurrences : Json(Json::Array{})},
+      {"object-shapes", Json(std::move(shapes_))},
+      {"reads", Json(std::move(reads_))},
+      {"decisions", Json(std::move(decisions_))},
+      {"admitted-order", Json(std::move(admitted))},
+      {"group-owners", groupOwners(*link.data)},
+      {"final-bindings", finalBindings(*link.data)},
+      {"reference-origins", Json(std::move(origins))},
+      {"diagnostic-events", Json(Json::Array{})}})};
 }
 Result<std::vector<uint8_t>> encodeCertificate(const Certificate &certificate) {
   return encodeFrame("NVRCERT1", certificate.payload);
@@ -257,10 +266,11 @@ Result<Certificate> decodeCertificate(Bytes bytes) {
       return bad("invalid or excessive certificate table");
   }
   auto coverage = value.get("coverage");
-  if (!same(*coverage, Json(Json::Array{Json("ordinary-archive"), Json("weak")})))
+  if (!same(*coverage, Json(Json::Array{Json("ordinary-archive"), Json("weak"), Json("common"),
+                                        Json("comdat"), Json("archive-group"),
+                                        Json("tls-normalization"), Json("link-order")})))
     return bad("unsupported certificate coverage");
-  if (!value.get("group-owners")->array().empty() ||
-      !value.get("diagnostic-events")->array().empty())
+  if (!value.get("diagnostic-events")->array().empty())
     return bad("unsupported certificate group or diagnostic events");
   std::set<std::string> shapeKeys;
   for (const auto &shape : value.get("object-shapes")->array()) {
@@ -294,7 +304,7 @@ Result<Certificate> decodeCertificate(Bytes bytes) {
           !row.get("stable-key") || !row.get(read ? "observed" : "value"))
         return bad("invalid certificate event");
       if (read && kind.value() != "symbol-state" && kind.value() != "archive-candidates" &&
-          kind.value() != "object-shape")
+          kind.value() != "object-shape" && kind.value() != "group-owner")
         return bad("uncovered read kind");
       if (!read && kind.value() != "symbol" && kind.value() != "admit")
         return bad("unsupported write kind");

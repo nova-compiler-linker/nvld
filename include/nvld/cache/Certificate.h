@@ -44,5 +44,6 @@ public:
 Result<std::vector<uint8_t>> encodeCertificate(const Certificate &certificate);
 Result<Certificate> decodeCertificate(Bytes bytes);
 Json certificateSymbolState(const SymbolState &state, const std::vector<ObjectKey> &owners);
+Json groupOwners(const ResolutionData &data);
 Json finalBindings(const ResolutionData &data);
 } // namespace nvld::cache

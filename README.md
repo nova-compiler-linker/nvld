@@ -2,7 +2,7 @@
 
 NVLD 是 Nova 工具链的静态链接器项目。目标是将独立编译的 Nova 模块、原生对象和固定 GNU SDK 链接为 Linux x86-64 静态 ELF，并在链接阶段检查跨模块 ABI。
 
-**当前状态：已实现可构建的 `nvld` 和从 schema 1 请求到静态 ELF 发布的自研链路。** 当前检查覆盖 Nova ABI、真实 ELF／归档、TLS／IFUNC／EH、N1、N2 普通归档回放及 N3 联合排序。固定 GNU SDK、真实 Runtime／`uni`／C++ `math`、LLD 适配及 Linux 执行／性能验收仍在推进；合成 SDK 测试不能替代这些验收。
+**当前状态：已实现可构建的 `nvld` 和从 schema 1 请求到静态 ELF 发布的自研链路。** 当前检查覆盖 Nova ABI、真实 ELF／归档、TLS／IFUNC／EH、N1、N2 证书回放及 N3 联合排序。固定 GNU SDK、真实 Runtime／`uni`／C++ `math`、LLD 适配及 Linux 执行／性能验收仍在推进；合成 SDK 测试不能替代这些验收。
 
 ## 目标
 
@@ -75,7 +75,7 @@ build/debug/nvld --request /absolute/path/link.json \
 
 请求及 SDK schema 见 [工程契约](docs/engineering-contract.md)。`--threads N` 控制 N1 工作线程；`--explain-symbol NAME` 将符号的提供者与引用／抽取因果链写入 `--trace`。stdout 始终只有一条 JSON 响应。先写入私有临时文件，独立复读 ELF 后原子替换主产物；辅助文件失败只产生 warning。
 
-优化配置放在请求的 `extensions.nvc-2.0-static-link.optimizations`。N1 比较自己的顺序基线；N2 当前复用普通有序归档和弱引用，COMMON／COMDAT／归档组／TLS 规范化等未覆盖情况明确走完整解析；N3 需要绑定当前对象摘要的 profile。当前没有真实性能收益结论。
+优化配置放在请求的 `extensions.nvc-2.0-static-link.optimizations`。N1 比较自己的顺序基线；N2 验证有序归档、强弱／COMMON、COMDAT、归档组和 TLS 规范化的当前读取；TLS 改写对象额外绑定控制字节，未覆盖或资源不足时明确走完整解析；N3 需要绑定当前对象摘要的 profile。当前没有真实性能收益结论。
 
 
 ## 运行已有探针

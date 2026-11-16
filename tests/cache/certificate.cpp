@@ -123,7 +123,13 @@ void run(const char *path) {
                                 "test-build");
   resolved = resolveInputs(fixture.store, fixture.graph, {}, &uncovered);
   CHECK(resolved);
-  CHECK(!uncovered.applicable() && !uncovered.finish(resolved.value()));
+  CHECK(uncovered.applicable());
+  auto grouped = uncovered.finish(resolved.value());
+  CHECK(grouped);
+  auto groupedHit = validateAndReplay(grouped.value(), fixture.store, fixture.graph, {},
+                                      cacheEnvironment(fixture), "test-build");
+  if (!groupedHit.link)
+    throw std::runtime_error(groupedHit.reason);
 }
 int main(int argc, char **argv) {
   try {

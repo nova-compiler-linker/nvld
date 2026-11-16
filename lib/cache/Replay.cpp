@@ -43,6 +43,7 @@ class Validator {
   std::vector<ObjectKey> owners_;
   std::map<std::string, uint32_t> ownerIndices_;
   std::map<std::string, Definition> synthetics_;
+  std::map<std::string, GroupOwner> groups_;
   NamePool names_;
   DecisionSink sink_;
   SymbolTable symbols_{names_, &sink_};
@@ -77,9 +78,7 @@ class Validator {
     auto occurrences = environment_.get("input-occurrences");
     if (!occurrences || !equal(*occurrences, *payload.get("input-occurrences")))
       return bad("occurrences-changed");
-    for (const auto &node : graph_.nodes)
-      if (node.group)
-        return bad("not-applicable:archive-group");
+
     auto recipes = amd64::boundaryRecipes(options_.boundaries);
     if (!recipes)
       return recipes.error();
@@ -189,6 +188,18 @@ class Validator {
         candidates.emplace_back(static_cast<int64_t>(member));
       if (!equal(Json(std::move(candidates)), observed))
         return bad("archive-candidates-changed:" + name.value());
+    } else if (kind == "group-owner") {
+      if (!key.isString())
+        return bad("invalid group read key");
+      Json current;
+      auto found = groups_.find(key.string());
+      if (found != groups_.end()) {
+        const auto &owner = owners_.at(found->second.object.index);
+        current = Json(Json::Object{{"owner", objectKey(owner.occurrence, owner.member)},
+                                    {"group", Json(static_cast<int64_t>(found->second.group))}});
+      }
+      if (!equal(current, observed))
+        return bad("group-owner-changed:" + key.string());
     } else
       return bad("unsupported read kind");
     return {};
@@ -207,23 +218,13 @@ class Validator {
     const auto &object = *found->second.object;
     if (!value.isArray() || value.array().size() != object.sections.size())
       return bad("invalid retained-section vector");
-    for (size_t i = 0; i < object.sections.size(); ++i) {
-      bool kept = i != 0 && !(object.sections[i].flags & elf::exclude);
-      if (!value.array()[i].isBool() || value.array()[i].boolean() != kept)
+    auto kept = previewSections(object, groups_);
+    for (size_t i = 0; i < kept.size(); ++i)
+      if (!value.array()[i].isBool() || value.array()[i].boolean() != kept[i])
         return bad("retained-section choice changed");
-    }
     if (admission.member) {
       auto trigger = symbols_.find(admission.trigger);
-      if (!trigger || !symbols_.get(*trigger).unresolvedStrong())
-        return bad("archive trigger changed");
-      bool eligible = false;
-      for (const auto &symbol : object.symbols)
-        if (symbol.name == admission.trigger && symbol.binding != elf::local && symbol.defined() &&
-            (symbol.kind != elf::SymbolSection::Regular ||
-             (value.array()[symbol.sectionIndex].boolean() &&
-              object.sections[symbol.sectionIndex].allocated())))
-          eligible = true;
-      if (!eligible)
+      if (!trigger || !candidateQualifies(object, kept, symbols_.get(*trigger), admission.trigger))
         return bad("recorded member no longer provides its trigger");
     } else if (!admission.trigger.empty())
       return bad("explicit object has an archive trigger");
@@ -232,6 +233,9 @@ class Validator {
       return index.error();
     ownerIndices_[encoded.value()] = index.value();
     owners_.push_back({admission.occurrence, admission.member, admission.memberName});
+    for (uint32_t i = 0; i < object.groups.size(); ++i)
+      if (object.groups[i].comdat)
+        groups_.emplace(object.groups[i].signature, GroupOwner{{index.value()}, i});
     for (const auto &symbol : object.symbols)
       if (symbol.binding != elf::local && !symbol.name.empty()) {
         auto id = symbols_.intern(symbol.name);
@@ -245,7 +249,7 @@ class Validator {
       return bad("invalid symbol write");
     auto decision = jsonInteger(value, "decision");
     auto incoming = value.get("incoming"), after = value.get("state");
-    if (!decision || decision.value() < 0 || decision.value() > 2 || !incoming || !after ||
+    if (!decision || decision.value() < 0 || decision.value() > 3 || !incoming || !after ||
         !after->isObject())
       return bad("invalid symbol write fields");
     auto id = symbols_.intern(key.string());
@@ -344,6 +348,15 @@ class Validator {
                        {"state", certificateSymbolState(symbols_.get(id), owners_)}});
     if (!equal(Json(std::move(bindings)), *payload.get("final-bindings")))
       return bad("final binding witness differs from validated state");
+    Json::Array groups;
+    for (const auto &entry : groups_) {
+      const auto &owner = owners_[entry.second.object.index];
+      groups.emplace_back(Json::Object{{"signature", Json(entry.first)},
+                                       {"owner", objectKey(owner.occurrence, owner.member)},
+                                       {"group", Json(static_cast<int64_t>(entry.second.group))}});
+    }
+    if (!equal(Json(std::move(groups)), *payload.get("group-owners")))
+      return bad("group owner witness differs from validated state");
     return {};
   }
 
@@ -380,6 +393,8 @@ public:
       return fail(replay.error());
     if (!equal(finalBindings(*replay.value().data), *payload.get("final-bindings")))
       return fail(bad("rebuilt bindings differ from validated witness"));
+    if (!equal(groupOwners(*replay.value().data), *payload.get("group-owners")))
+      return fail(bad("rebuilt group owners differ from witness"));
     for (const auto &admission : admissions_)
       if (admission.member)
         ++report_.skippedSelections;
