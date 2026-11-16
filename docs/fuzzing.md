@@ -22,4 +22,4 @@ cmake --preset clang-fuzz \
 
 seed 工具使用明确给出的 LLVM 工具生成对象、归档和静态 ELF，再生成协议／ABI／EH 样本；不下载 SDK。生成结果和发现的样本放在忽略的 build 目录。崩溃复现样本应最小化后转成有明确预期的回归测试。
 
-本次五个入口各运行 2,000 次，未出现 sanitizer 或回放一致性报告，机器与二进制身份记录在 [有界检查记录](evidence/fuzz-smoke-2026-11-16.json)。这属于短程 smoke，不是长期覆盖率结论、Linux 执行验收或性能实验。
+当前六个入口各运行 2,000 次，未出现 sanitizer、扫描等价或回放一致性报告，机器、源码与二进制身份记录在[本轮有界检查记录](evidence/fuzz-final-smoke-2026-11-16.json)。较早五入口结果保留在[历史记录](evidence/fuzz-smoke-2026-11-16.json)。这属于短程 smoke，不是长期覆盖率结论、Linux 执行验收或性能实验。

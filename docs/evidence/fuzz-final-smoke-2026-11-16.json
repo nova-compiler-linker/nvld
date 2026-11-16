@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "scope": "bounded-fuzz-smoke-not-performance",
+  "platform": "macOS-26.6-arm64-arm-64bit",
+  "machine": "arm64",
+  "source-base-commit": "0418d69fa778075b72d5dda3f90474156fce750b",
+  "clang": "Homebrew clang version 23.1.3",
+  "seed-manifest-sha256": "edf6bea1181bbf563e4eec4f5010012ba56238f9086a9cff0338f6cc7c380c50",
+  "entries": [
+    {
+      "entry": "object",
+      "exit-code": 0,
+      "duration-seconds": 10.472,
+      "binary-sha256": "9960c38ae0d588661d0f07c4878d0dc2e00585964ddf7ebca5747cc948e082fe",
+      "command": [
+        "-runs=2000",
+        "-max_len=65536",
+        "-timeout=5",
+        "-max_total_time=30",
+        "-artifact_prefix=/Users/abling/workspace/nova/nvld/build/"
+      ],
+      "summary": [
+        "Done 2000 runs in 9 second(s)"
+      ]
+    },
+    {
+      "entry": "archive",
+      "exit-code": 0,
+      "duration-seconds": 12.803,
+      "binary-sha256": "0724f4fce8d529d4e7032a05c31ce345c8d2ecb9e249f7e71cf6c64ca8cfd962",
+      "command": [
+        "-runs=2000",
+        "-max_len=65536",
+        "-timeout=5",
+        "-max_total_time=30",
+        "-artifact_prefix=/Users/abling/workspace/nova/nvld/build/"
+      ],
+      "summary": [
+        "Done 2000 runs in 11 second(s)"
+      ]
+    },
+    {
+      "entry": "protocol",
+      "exit-code": 0,
+      "duration-seconds": 4.335,
+      "binary-sha256": "1aff275ba0aa61c3cfb70f94f372f6b381b5d1a84e0afffd4b8050bff2b6f0ac",
+      "command": [
+        "-runs=2000",
+        "-max_len=65536",
+        "-timeout=5",
+        "-max_total_time=30",
+        "-artifact_prefix=/Users/abling/workspace/nova/nvld/build/"
+      ],
+      "summary": [
+        "Done 2000 runs in 2 second(s)"
+      ]
+    },
+    {
+      "entry": "image",
+      "exit-code": 0,
+      "duration-seconds": 1.316,
+      "binary-sha256": "d12b1523d1a5a677ba28cc5d02b27388e84fa5d5f5c54a37d08cd323c15758dd",
+      "command": [
+        "-runs=2000",
+        "-max_len=65536",
+        "-timeout=5",
+        "-max_total_time=30",
+        "-artifact_prefix=/Users/abling/workspace/nova/nvld/build/"
+      ],
+      "summary": [
+        "Done 2000 runs in 0 second(s)"
+      ]
+    },
+    {
+      "entry": "eh",
+      "exit-code": 0,
+      "duration-seconds": 0.747,
+      "binary-sha256": "6540882804f8f5b7410fb7e490103504d90095eedb6cf8c3818df02e5cf8e595",
+      "command": [
+        "-runs=2000",
+        "-max_len=65536",
+        "-timeout=5",
+        "-max_total_time=30",
+        "-artifact_prefix=/Users/abling/workspace/nova/nvld/build/"
+      ],
+      "summary": [
+        "Done 2000 runs in 0 second(s)"
+      ]
+    },
+    {
+      "entry": "alignment",
+      "exit-code": 0,
+      "duration-seconds": 2.272,
+      "binary-sha256": "41dc2ea7ac8505e5b9dc9e3a74841f36498ebb2e2f06beaa344cf5a893ab2265",
+      "command": [
+        "-runs=2000",
+        "-max_len=256",
+        "-timeout=5",
+        "-max_total_time=30",
+        "-artifact_prefix=/Users/abling/workspace/nova/nvld/build/"
+      ],
+      "summary": [
+        "Done 2000 runs in 1 second(s)"
+      ]
+    }
+  ]
+}

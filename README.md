@@ -2,7 +2,7 @@
 
 NVLD 是 Nova 工具链的静态链接器项目。目标是将独立编译的 Nova 模块、原生对象和固定 GNU SDK 链接为 Linux x86-64 静态 ELF，并在链接阶段检查跨模块 ABI。
 
-**当前状态：已实现可构建的 `nvld` 和从 schema 1 请求到静态 ELF 发布的自研链路。** 当前检查覆盖 Nova ABI、真实 ELF／归档、TLS／IFUNC／EH、N1、N2 证书回放及 N3 联合排序。固定 GNU SDK、真实 Runtime／`uni`／C++ `math`、LLD 适配及 Linux 执行／性能验收仍在推进；合成 SDK 测试不能替代这些验收。
+**当前状态：已实现可构建的 `nvld` 和从 schema 1 请求到静态 ELF 发布的自研链路。** 当前检查覆盖 Nova ABI、真实 ELF／归档、TLS／IFUNC／EH、N1、N2 证书回放及 N3 联合排序。固定 GNU SDK、真实 Runtime／`uni`／C++ `math`、LLD N2、完整 LLD 集成及 Linux 执行／性能验收仍在推进；合成 SDK 测试不能替代这些验收。
 
 ## 目标
 
@@ -73,7 +73,7 @@ build/debug/nvld --request /absolute/path/link.json \
   --map /absolute/path/link-map.json --trace /absolute/path/link-trace.json
 ```
 
-请求及 SDK schema 见 [工程契约](docs/engineering-contract.md)。`--threads N` 控制 N1 工作线程；`--explain-symbol NAME` 将符号的提供者与引用／抽取因果链写入 `--trace`。stdout 始终只有一条 JSON 响应。先写入私有临时文件，独立复读 ELF 后原子替换主产物；辅助文件失败只产生 warning。
+请求及 SDK schema 见 [工程契约](docs/engineering-contract.md)。`--threads N` 控制对象准备与 N1 工作线程；`--explain-symbol NAME` 将符号的提供者与引用／抽取因果链写入 `--trace`。stdout 始终只有一条 JSON 响应。先写入私有临时文件，独立复读 ELF 后原子替换主产物；辅助文件失败只产生 warning。
 
 `nvld-sdk-bind TEMPLATE.json SDK.json` 为显式 CRT／归档清单绑定当前摘要，并将路径解析为绝对路径；已有 digest 会按当前文件更新。它不选择 GNU 工具链版本，也不下载或构建 Runtime。
 
@@ -82,7 +82,6 @@ build/debug/nvld --request /absolute/path/link.json \
 地址样本可通过 `nvld-profile-import MAP.json SAMPLES.json PROFILE.json` 还原成 N3 输入；格式和未归属区间政策见 [采集交接](docs/profile-import.md)。
 
 优化配置放在请求的 `extensions.nvc-2.0-static-link.optimizations`。N1 比较自己的顺序基线；N2 验证有序归档、强弱／COMMON、COMDAT、归档组和 TLS 规范化的当前读取；TLS 改写对象额外绑定控制字节，未覆盖或资源不足时明确走完整解析；N3 需要绑定当前对象摘要的 profile。当前没有真实性能收益结论。
-
 
 ## 运行已有探针
 
@@ -102,6 +101,8 @@ python3 tools/probe_novelty.py \
 ## 实现方向
 
 宿主实现采用 C++17，独立 `nvld_core`，不链接 LLVM／LLD 库。完整系统按编码规格的 I0–I7 依赖顺序实施，核心代码预算约 25k 行，测试、采集工具与 LLD 适配另计。
+
+LLD 研究路径已有 [N1 桥接补丁和 N3 外部试链接工具](adapters/lld/README.md)，各自覆盖与未完成项单独列出。
 
 嵌入方可使用 [Linker.h](include/nvld/Linker.h) 的同步 API，并通过 `LinkOptions.inputs/outputs` 提供借用的 I/O provider。`MemoryFileSystem` 支持完全在内存中的请求、SDK、对象和主产物；可选缓存／map／trace 文件仍使用明确指定的文件系统路径，内存调用可直接消费返回的 trace。provider 的生命周期必须覆盖整个调用。
 
