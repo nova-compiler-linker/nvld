@@ -61,7 +61,7 @@ class Parser {
     while (pos_ < text_.size()) {
       uint8_t c = static_cast<uint8_t>(text_[pos_++]);
       if (c == '"') {
-        auto valid = decodeUtf8(out);
+        auto valid = validateUtf8(out);
         if (!valid)
           return syntax("invalid UTF-8 in string");
         return out;

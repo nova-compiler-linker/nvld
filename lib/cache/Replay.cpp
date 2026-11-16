@@ -8,8 +8,8 @@ Failure bad(const std::string &message) {
   return fail("NOVA-L-CERTIFICATE", message, FailureClass::Input, Phase::Resolve);
 }
 bool equal(const Json &a, const Json &b) {
-  auto x = canonicalJson(a), y = canonicalJson(b);
-  return x && y && x.value() == y.value();
+  auto result = equalJson(a, b, certificateCodecLimits());
+  return result && result.value();
 }
 Result<std::string> keyString(const Json &key) {
   auto parsed = decodeObjectKey(key);
@@ -396,14 +396,12 @@ public:
           failure.diagnostics.empty() ? "invalid-certificate" : failure.diagnostics[0].message;
       return std::move(report_);
     };
-    // Public callers cannot smuggle an unchecked in-memory payload past structural validation.
-    auto encoded = encodeCertificate(certificate_);
-    if (!encoded)
-      return fail(encoded.error());
-    auto checked = decodeCertificate(Bytes(encoded.value()));
+    // Validate in-memory structure directly; framing/UTF-8/canonical bytes were
+    // checked by the loader. Public hand-built payloads still get every schema check.
+    auto checked = validateCertificate(certificate_);
     if (!checked)
       return fail(checked.error());
-    const auto &payload = checked.value().payload;
+    const auto &payload = certificate_.payload;
     auto done = header(payload);
     if (!done)
       return fail(done.error());

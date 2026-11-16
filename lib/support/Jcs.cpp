@@ -11,7 +11,7 @@ class Serializer {
   Result<void> string(std::string_view value) {
     if (value.size() > limits_.maxString)
       return fail("NOVA-L-RESOURCE", "JSON string exceeds limit", FailureClass::Resource);
-    auto valid = decodeUtf8(value);
+    auto valid = validateUtf8(value);
     if (!valid)
       return valid.error();
     out_ += '"';

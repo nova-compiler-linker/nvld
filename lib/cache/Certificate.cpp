@@ -37,8 +37,8 @@ Json stateWithOwners(const SymbolState &state, const std::vector<ObjectKey> &own
   return Json(std::move(fields));
 }
 bool same(const Json &a, const Json &b) {
-  auto x = canonicalJson(a), y = canonicalJson(b);
-  return x && y && x.value() == y.value();
+  auto result = equalJson(a, b, certificateCodecLimits());
+  return result && result.value();
 }
 } // namespace
 Json certificateSymbolState(const SymbolState &state, const std::vector<ObjectKey> &owners) {
@@ -273,7 +273,17 @@ Result<Certificate> decodeCertificate(Bytes bytes) {
   auto decoded = decodeFrame(bytes, "NVRCERT1", certificateCodecLimits());
   if (!decoded)
     return decoded.error();
-  const auto &value = decoded.value();
+  Certificate result{std::move(decoded.value())};
+  auto valid = validateCertificate(result);
+  if (!valid)
+    return valid.error();
+  return result;
+}
+Result<void> validateCertificate(const Certificate &certificate) {
+  auto size = jsonEncodedSize(certificate.payload, certificateCodecLimits());
+  if (!size)
+    return size.error();
+  const auto &value = certificate.payload;
   auto fields =
       rejectUnknownKeys(value, {"schema", "producer-build", "policy-version", "target-key",
                                 "environment-key", "coverage", "input-occurrences", "object-shapes",
@@ -357,6 +367,6 @@ Result<Certificate> decodeCertificate(Bytes bytes) {
   for (const auto &row : value.get("final-bindings")->array())
     if (!jsonString(row, "name") || !row.get("state"))
       return bad("invalid final binding");
-  return Certificate{std::move(decoded.value())};
+  return {};
 }
 } // namespace nvld::cache

@@ -106,6 +106,12 @@ void run(const char *path) {
   bytes = encodeFrame("NVRCERT1", Json(std::move(bad)));
   CHECK(bytes && !decodeCertificate(Bytes(bytes.value())));
 
+  auto duplicateFields = certificate.value().payload.object();
+  duplicateFields.push_back(duplicateFields[0]);
+  CHECK(!validateAndReplay(Certificate{Json(std::move(duplicateFields))}, fixture.store,
+                           fixture.graph, {}, environment, "test-build")
+             .link);
+
   auto weakFixture = cacheFixture(root, "app-weak.o");
   auto weakEnvironment = cacheEnvironment(weakFixture);
   CertificateRecorder weakRecorder(weakFixture.store, weakFixture.graph, weakEnvironment,

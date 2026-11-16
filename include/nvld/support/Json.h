@@ -41,6 +41,11 @@ struct JsonLimits {
 };
 Result<Json> parseJson(std::string_view text, JsonLimits limits = {});
 Result<std::string> canonicalJson(const Json &value, JsonLimits limits = {});
+// Structural comparison: object key order is immaterial, array order and types are exact.
+// This compares already decoded values; it does not parse or canonicalize text.
+// Validates a constructed value and measures canonical bytes without allocating the text.
+Result<uint64_t> jsonEncodedSize(const Json &value, JsonLimits limits = {});
+Result<bool> equalJson(const Json &a, const Json &b, JsonLimits limits = {});
 Result<const Json *> required(const Json &object, std::string_view key);
 Result<std::string> jsonString(const Json &object, std::string_view key);
 Result<int64_t> jsonInteger(const Json &object, std::string_view key);

@@ -12,6 +12,8 @@ add_library(nvld_support
   lib/support/TaskExecutor.cpp
   lib/support/Bytes.cpp
   lib/support/Utf8.cpp
+  lib/support/JsonSize.cpp
+  lib/support/JsonEqual.cpp
   lib/support/Json.cpp
   lib/support/Jcs.cpp
   lib/support/SemVer.cpp
@@ -343,4 +345,9 @@ if(BUILD_TESTING)
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/driver/run_runtime_interface.py
     ${CMAKE_CXX_COMPILER} ${NVLD_LLVM_AR} ${NVLD_LLVM_NM}
     $<TARGET_FILE:nvld-sdk-bind> ${CMAKE_CURRENT_SOURCE_DIR}/tools/runtime-interface.py)
+endif()
+if(BUILD_TESTING)
+  add_executable(nvld-json-equal-tests tests/support/json-equal.cpp)
+  target_link_libraries(nvld-json-equal-tests PRIVATE nvld_support)
+  add_test(NAME support.json-equal COMMAND nvld-json-equal-tests)
 endif()

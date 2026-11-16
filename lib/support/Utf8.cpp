@@ -1,7 +1,7 @@
 #include "nvld/support/Utf8.h"
 namespace nvld {
-Result<std::vector<uint32_t>> decodeUtf8(std::string_view text) {
-  std::vector<uint32_t> result;
+namespace {
+template <class Emit> Result<void> scanUtf8(std::string_view text, Emit emit) {
   for (size_t pos = 0; pos < text.size();) {
     uint8_t lead = static_cast<uint8_t>(text[pos++]);
     uint32_t scalar = 0, min = 0;
@@ -32,8 +32,19 @@ Result<std::vector<uint32_t>> decodeUtf8(std::string_view text) {
     }
     if (scalar < min || scalar > 0x10ffff || (scalar >= 0xd800 && scalar <= 0xdfff))
       return fail("NOVA-L-UTF8", "non-scalar or overlong UTF-8");
-    result.push_back(scalar);
+    emit(scalar);
   }
+  return {};
+}
+} // namespace
+Result<void> validateUtf8(std::string_view text) {
+  return scanUtf8(text, [](uint32_t) {});
+}
+Result<std::vector<uint32_t>> decodeUtf8(std::string_view text) {
+  std::vector<uint32_t> result;
+  auto valid = scanUtf8(text, [&](uint32_t scalar) { result.push_back(scalar); });
+  if (!valid)
+    return valid.error();
   return result;
 }
 Result<void> appendUtf8(std::string &out, uint32_t scalar) {
