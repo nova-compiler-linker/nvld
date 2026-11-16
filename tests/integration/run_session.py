@@ -4,6 +4,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import shutil
 import tempfile
 with tempfile.TemporaryDirectory(prefix='nvld-session-') as temp:
     root=pathlib.Path(temp)
@@ -20,6 +21,7 @@ with tempfile.TemporaryDirectory(prefix='nvld-session-') as temp:
     obj('app','.section .text.main,"ax",@progbits\n.globl main,_NV4demo3app4main_vE\n.type main,@function\n.type _NV4demo3app4main_vE,@function\nmain: jmp _NV4demo3app4main_vE\n_NV4demo3app4main_vE: call _NV4demo3lib4help_vE\nadd hotword(%rip),%eax\nret\n.section .rodata.hotword,"a",@progbits\n.globl hotword\nhotword: .long 0','app.abi')
     body='.text\n.globl _NV4demo3lib4help_vE\n.type _NV4demo3lib4help_vE,@function\n_NV4demo3lib4help_vE: jmp native_host'
     obj('lib',body,'lib.abi');obj('lib-bad',body,'lib-bad.abi')
+    shutil.copyfile(root/'lib.o',root/'lib-good.o')
     host=obj('host','.text\n.globl native_host\n.type native_host,@function\nnative_host: mov $42,%eax\nret')
     subprocess.run([sys.argv[2],'rcs',str(root/'native.a'),str(host)],check=True)
     def digest(name):
@@ -52,3 +54,22 @@ with tempfile.TemporaryDirectory(prefix='nvld-session-') as temp:
     subprocess.run([sys.argv[3],'run',str(root)],check=True)
     if sys.platform.startswith('linux'):
         assert subprocess.run([str(root/'program')]).returncode==42
+
+    if len(sys.argv)>4:
+        shutil.copyfile(root/'lib-good.o',root/'lib.o')
+        executable=sys.argv[4]
+        def cli(args,code=0):
+            run=subprocess.run([executable,*args],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+            assert run.returncode==code,(run.returncode,run.stdout,run.stderr)
+            assert len(run.stdout.splitlines())==1
+            return json.loads(run.stdout)
+        caps=cli(['--capabilities'])
+        assert caps['tool']=='nvld' and 'nvld-joint-startup-order-v1' in caps['extensions']
+        result=cli(['--request',str(root/'request.json'),'--trace',str(root/'cli-trace.json'),'--map',str(root/'cli-map.json')])
+        assert result['status']=='ok' and result['request-id']=='session'
+        assert result['outputs'][0]['digest']==digest('program')
+        assert json.loads((root/'cli-trace.json').read_text())['statistics']['n2']['status']=='hit'
+        assert cli(['--bad-flag'],2)['status']=='error'
+        assert cli(['--request',str(root/'absent.json')],2)['request-id'] is None
+        write('malformed.json',{'request-id':'retained-id','schema':999})
+        assert cli(['--request',str(root/'malformed.json')],2)['request-id']=='retained-id'

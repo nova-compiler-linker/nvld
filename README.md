@@ -2,7 +2,7 @@
 
 NVLD 是 Nova 工具链的静态链接器项目。目标是将独立编译的 Nova 模块、原生对象和固定 GNU SDK 链接为 Linux x86-64 静态 ELF，并在链接阶段检查跨模块 ABI。
 
-**当前状态：完整架构设计已认可，链接器核心尚未实现。** 仓库目前包含研究设计、工程契约、详细架构、可编辑流程图和机制探针。已有探针不能替代 NVLD／改造版 LLD 的运行与性能验收。
+**当前状态：已实现可构建的 `nvld` 和从 schema 1 请求到静态 ELF 发布的自研链路。** 当前检查覆盖 Nova ABI、真实 ELF／归档、TLS／IFUNC／EH、N1、N2 普通归档回放及 N3 联合排序。固定 GNU SDK、真实 Runtime／`uni`／C++ `math`、LLD 适配及 Linux 执行／性能验收仍在推进；合成 SDK 测试不能替代这些验收。
 
 ## 目标
 
@@ -41,17 +41,15 @@ NVLD 是 Nova 工具链的静态链接器项目。目标是将独立编译的 No
 ## 仓库结构
 
 ```text
-docs/
-  research.md                 研究设计与创新依据
-  engineering-contract.md     对外接口与工程需求
-  architecture/               完整架构与编码规格
-  evidence/                   已保存的机制探针结果
-  archive/                    历史设计记录
-tools/
-  probe_novelty.py             算法模型和原版 LLD 探针
+include/nvld/                 核心、算法和会话 API
+lib/                          support、输入、解析、ABI、镜像、研究实现
+cli/                          schema 1 命令行入口
+tests/                        模块测试与真实跨目标对象集成检查
+docs/                         架构、工程契约、研究依据与实现记录
+tools/                        探针与交接工具
 ```
 
-生产代码已开始按编码规格实现，当前构建提供 support 基础设施，尚无可链接程序的 `nvld` 可执行文件。模块完成状态见 [实现记录](docs/implementation-status.md)。
+模块状态和检查范围见 [实现记录](docs/implementation-status.md)。
 
 ## 构建已实现模块
 
@@ -64,6 +62,21 @@ ctest --preset clang-debug
 ```
 
 `clang-release` 和 `clang-sanitize` 预设分别用于 Release 与 ASan／UBSan 检查。
+
+测试需要 Python 3、支持 Linux x86-64 的 Clang、`llvm-ar` 和 `ld.lld`；LLD 仅作检查基线。生产 `nvld` 不调用系统链接器、不链接 LLVM 库。`BUILD_TESTING=OFF` 可只构建生产程序。
+
+## 使用
+
+```sh
+build/debug/nvld --capabilities
+build/debug/nvld --request /absolute/path/link.json \
+  --map /absolute/path/link-map.json --trace /absolute/path/link-trace.json
+```
+
+请求及 SDK schema 见 [工程契约](docs/engineering-contract.md)。`--threads N` 控制 N1 工作线程；`--explain-symbol NAME` 将符号的提供者与引用／抽取因果链写入 `--trace`。stdout 始终只有一条 JSON 响应。先写入私有临时文件，独立复读 ELF 后原子替换主产物；辅助文件失败只产生 warning。
+
+优化配置放在请求的 `extensions.nvc-2.0-static-link.optimizations`。N1 比较自己的顺序基线；N2 当前复用普通有序归档和弱引用，COMMON／COMDAT／归档组／TLS 规范化等未覆盖情况明确走完整解析；N3 需要绑定当前对象摘要的 profile。当前没有真实性能收益结论。
+
 
 ## 运行已有探针
 

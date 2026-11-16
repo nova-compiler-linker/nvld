@@ -42,4 +42,6 @@
 
 | LinkSession 生产请求到发布链路 | 完成 | 真实 Nova ABI 与 SDK 清单、N1 字节等价、N2 命中后仍拒绝当前 ABI 改变、N3 正式重算、取消／预算／辅助失败保留主产物检查 |
 
-生产 CLI／会话、N2、LLD 适配与固定 GNU SDK 端到端集成仍在实施中；以上检查不构成 Linux 执行或性能结论。
+| 生产 CLI／机器协议 | 完成 | capabilities、一次 JSON 响应、request-id 保留、选项拒绝、真实请求到 ELF 与缓存命中报告检查 |
+
+N2 更广覆盖、LLD 适配与固定 GNU SDK／真实 Nova 工具链端到端集成仍在实施中；以上检查不构成 Linux 执行或性能结论。
