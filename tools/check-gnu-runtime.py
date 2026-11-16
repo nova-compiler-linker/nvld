@@ -242,7 +242,8 @@ int main() {{return {main_symbol}();}}
         need['contract']['cc']='incompatible-calling-contract'
         need['contract-digest']='sha256:'+hashlib.sha256(jcs(need['contract'])).hexdigest()
         broken=self.write('app-bad.record.json',altered)
-        raw=self.root/'app.o';bound=self.root/'app-bad.bound.o'
+        raw=self.root/'app.o';bound=self.app
+        # Keep the same occurrence path: path changes intentionally invalidate N2.
         self.run('bind-bad-abi',[self.bin/'nvld-object-bind',raw,broken,bound])
         bad=copy.deepcopy(self.request);bad['inputs'][0]=self.file(bound,True)
         self.link('bad-abi',bad,4)

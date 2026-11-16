@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "host": "macOS-26.6-arm64-arm-64bit",
+  "target": "x86_64-unknown-linux-gnu",
+  "executed": false,
+  "compiler": {
+    "path": "/Users/abling/workspace/nova/nvc/build/nvld-integration/nvc",
+    "digest": "sha256:a223a23573b4e54b5e0f53ecad20bcc7be209e840834f5f6a43382ccb95098d5"
+  },
+  "backend": {
+    "path": "/Users/abling/workspace/nova/nvc/build/backend-llvm18/nova-llvm-backend",
+    "digest": "sha256:1633922866953327e8ff8d73d926c525eaab5ffd29c329584def327933bdfb7f"
+  },
+  "linker": {
+    "path": "/Users/abling/workspace/nova/nvld/build/release/nvld-compiler-link",
+    "digest": "sha256:fd4337a9e6282531283aa339aa8ac3c40bb9b8ed512296c655f1dc96d9bab08b"
+  },
+  "sdk-digest": "sha256:e83ce18d38ffb6bba805c33cf6ba16251acb3e0e019db4a38a57b5810421efa2",
+  "runtime-interface-digest": "sha256:13fedfe8169b13897ac9515956c6cd7c2ec7ba28f852a6f817b99ae98656837a",
+  "cases": [
+    {
+      "name": "modules",
+      "optimized": false,
+      "output-bytes": 1290360,
+      "output-digest": "sha256:50b7b60d562d5bd3c167793b8af029d644fde91801a73452776939d74f30f73d",
+      "objects": 2,
+      "expected-exit": 42,
+      "executed": false
+    },
+    {
+      "name": "modules",
+      "optimized": true,
+      "output-bytes": 1290360,
+      "output-digest": "sha256:28fc26369f1c535fa9bec5cf4fd70fb90306980066aaa5577d9ae6e212c328ba",
+      "objects": 2,
+      "expected-exit": 42,
+      "executed": false
+    },
+    {
+      "name": "math",
+      "optimized": false,
+      "output-bytes": 1337760,
+      "output-digest": "sha256:df71b1a6a52e632db80cf9eac9df3133c6cb3ceff9d1617ef777ce37ed370005",
+      "objects": 1,
+      "expected-exit": 42,
+      "executed": false
+    },
+    {
+      "name": "math",
+      "optimized": true,
+      "output-bytes": 1337760,
+      "output-digest": "sha256:e68b3fe0f1178aee7060cf31d86126acab54f72c108fd4ab24d37c1c77d9f9df",
+      "objects": 1,
+      "expected-exit": 42,
+      "executed": false
+    },
+    {
+      "name": "async",
+      "optimized": false,
+      "output-bytes": 1290328,
+      "output-digest": "sha256:262f75f00fee40be55f1849f1919c3eb39b71826b11a9d3091d0a0f5341c8a8c",
+      "objects": 1,
+      "expected-exit": 42,
+      "executed": false
+    },
+    {
+      "name": "async",
+      "optimized": true,
+      "output-bytes": 1290328,
+      "output-digest": "sha256:262f75f00fee40be55f1849f1919c3eb39b71826b11a9d3091d0a0f5341c8a8c",
+      "objects": 1,
+      "expected-exit": 42,
+      "executed": false
+    },
+    {
+      "name": "input",
+      "optimized": false,
+      "output-bytes": 1290176,
+      "output-digest": "sha256:4c6ae1f98247faf0bf92dcc50684f6caa7413e1ed9aa94c32fd087bde12a0783",
+      "objects": 1,
+      "expected-exit": 42,
+      "executed": false
+    },
+    {
+      "name": "input",
+      "optimized": true,
+      "output-bytes": 1290176,
+      "output-digest": "sha256:4c6ae1f98247faf0bf92dcc50684f6caa7413e1ed9aa94c32fd087bde12a0783",
+      "objects": 1,
+      "expected-exit": 42,
+      "executed": false
+    },
+    {
+      "name": "trap",
+      "optimized": false,
+      "output-bytes": 1290176,
+      "output-digest": "sha256:2cefda05ca4e420e0b52e52a232f4a6561c4f42cf77523006235ca5f8035c36c",
+      "objects": 1,
+      "expected-exit": 134,
+      "executed": false
+    },
+    {
+      "name": "trap",
+      "optimized": true,
+      "output-bytes": 1290176,
+      "output-digest": "sha256:2cefda05ca4e420e0b52e52a232f4a6561c4f42cf77523006235ca5f8035c36c",
+      "objects": 1,
+      "expected-exit": 134,
+      "executed": false
+    }
+  ],
+  "check-script-digest": "sha256:d7ef7952e995a4e1cc640e9b8262c0a495bbdbc97fd3374c8922218bcde921c9",
+  "math-interface-digest": "sha256:3667cb30e93a2c74874e7d0a9f0d936b98c0e232be3e727e648724b142131f91",
+  "math-wrapper-source-digest": "sha256:c51f3baaaebb2e0ed30323e6ab5eacb938e7cdefd282e50a038c36d156357268",
+  "nvc-source-commit": "954de1bff3afd591db345e73bd1e9721fdac7405",
+  "current-abi-rejection-preserved": true,
+  "stable-object-cache": {
+    "certificate-bytes": 36929354,
+    "checked-reads": 58374,
+    "reason": "hit",
+    "shape-objects": 541,
+    "skipped-selections": 534,
+    "status": "hit"
+  },
+  "nvc-persistent-object-cache": {
+    "certificate-bytes": 36929363,
+    "checked-reads": 58374,
+    "reason": "hit",
+    "shape-objects": 541,
+    "skipped-selections": 534,
+    "status": "hit"
+  },
+  "persistent-sdk-alias-preserved": true,
+  "math-package-digest": "sha256:5a97ad22b5f17eb8abb4e881bbe06519d7becf28980a6e97f8d3558a5db5d9b0"
+}
