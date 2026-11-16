@@ -1,5 +1,5 @@
 #include "../Test.h"
-#include "nvld/image/Layout.h"
+#include "nvld/image/SymbolValues.h"
 using namespace nvld;
 void run(const char *path) {
   InputStore store;
@@ -58,6 +58,29 @@ void run(const char *path) {
     CHECK(scanned.value().chunks[i].offset.value == sequential.value().chunks[i].offset.value);
   }
   CHECK(scanned.value().loadFileEnd == sequential.value().loadFileEnd);
+  SymbolValues symbols(plan.value(), scanned.value());
+  CHECK(symbols.entry());
+  auto table = buildStaticSymbols(plan.value(), scanned.value());
+  CHECK(table);
+  CHECK(table.value().entries.size() == table.value().symbols.size() * 24);
+  bool sawTls = false, sawIfunc = false;
+  for (const auto &symbol : table.value().symbols) {
+    if (symbol.name == "tlsvalue") {
+      sawTls = true;
+      CHECK(symbol.value.tls);
+      CHECK(symbol.value.value == 0);
+      CHECK(symbol.value.tpOffset < 0);
+    }
+    if (symbol.name == "dispatch") {
+      sawIfunc = true;
+      auto id = plan.value().resolution().symbols.find("dispatch");
+      CHECK(id);
+      auto canonical = symbols.get(SymbolKey{true, 0, id->index});
+      CHECK(canonical);
+      CHECK(canonical.value().value != symbol.value.value);
+    }
+  }
+  CHECK(sawTls && sawIfunc);
   CHECK(scanned.value().segments.size() == sequential.value().segments.size());
   for (const auto &segment : scanned.value().segments) {
     CHECK(segment.memorySize >= segment.fileSize);

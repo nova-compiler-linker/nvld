@@ -1,4 +1,5 @@
 #include "nvld/resolve/Resolution.h"
+#include "nvld/target/Boundaries.h"
 #include <queue>
 #include <set>
 namespace nvld {
@@ -367,12 +368,18 @@ public:
         return fail("NOVA-L-INTERNAL", "invalid input graph identity", FailureClass::Internal);
     }
 
-    for (const auto &boundary : options_.boundaries) {
+    auto boundaries = amd64::boundaryRecipes(options_.boundaries);
+    if (!boundaries)
+      return boundaries.error();
+    for (const auto &boundary : boundaries.value()) {
       auto id = data_->symbols.intern(boundary.name);
       if (!id)
         return id.error();
       Definition d;
       d.kind = DefinitionKind::Synthetic;
+      d.visibility = 2;
+      if (boundary.section == "@tls")
+        d.type = elf::tlsType;
       d.synthetic = boundary.section + (boundary.end ? ":end" : ":start");
       auto status = data_->symbols.define(id.value(), std::move(d));
       if (!status)

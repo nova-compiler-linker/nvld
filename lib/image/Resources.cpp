@@ -374,6 +374,11 @@ class Planner {
         }
       }
     }
+    for (const auto &state : plan_.resolution().symbols.all())
+      if (state.definition.kind == DefinitionKind::Synthetic &&
+          state.definition.synthetic.substr(0, 5) == "@got:" &&
+          (state.strongReference || state.weakReference))
+        gotBase = true;
     if (gotBase) {
       auto id =
           generated(".got", elf::progbits, elf::alloc | elf::write, 8, SegmentClass::Relro, 440,

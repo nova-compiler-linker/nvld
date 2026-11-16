@@ -30,4 +30,6 @@
 
 | LOAD／TLS／RELRO 布局与 N1 接入 | 完成 | 真实组合对象跨扫描模式地址等价、段同余／权限、TLS block 与固定 chunk 约束检查 |
 
+| 当前符号求值／静态符号表／目标边界 | 完成 | TLS value 与 TP offset、IFUNC resolver／canonical 分离、COMMON 当前地址及有序 ELF 符号编码检查 |
+
 镜像写出、三项研究实现及 LLD 适配仍待后续模块。
