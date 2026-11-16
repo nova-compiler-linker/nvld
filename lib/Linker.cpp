@@ -1,4 +1,5 @@
 #include "nvld/Linker.h"
+#include "nvld/input/Preparation.h"
 #include <new>
 namespace nvld {
 namespace {
@@ -17,6 +18,7 @@ class Session {
   Phase phase_ = Phase::Request;
   std::optional<LoadedRequest> loaded_;
   std::optional<SnapshottedInputs> inputs_;
+  std::unique_ptr<PreparedInputs> preparation_;
   std::optional<std::filesystem::path> cachePath_;
   std::optional<cache::Certificate> certificate_;
   std::optional<cache::CertificateRecorder> recorder_;
@@ -123,7 +125,7 @@ class Session {
         if (snapshot.certificate) {
           auto replay =
               cache::validateAndReplay(*snapshot.certificate, inputs_->store, inputs_->graph,
-                                       options, environment_, producerBuild());
+                                       options, environment_, producerBuild(), preparation_.get());
           result_.statistics.cacheReads = replay.checkedReads;
           result_.statistics.cacheShapes = replay.shapeObjects;
           result_.statistics.cacheSkipped = replay.skippedSelections;
@@ -138,8 +140,8 @@ class Session {
         result_.statistics.cacheReason = "refresh";
       recorder_.emplace(inputs_->store, inputs_->graph, environment_, producerBuild());
     }
-    auto resolved =
-        resolveInputs(inputs_->store, inputs_->graph, options, recorder_ ? &*recorder_ : nullptr);
+    auto resolved = resolveInputs(inputs_->store, inputs_->graph, options,
+                                  recorder_ ? &*recorder_ : nullptr, preparation_.get());
     if (!resolved)
       return resolved.error();
     if (recorder_) {
@@ -158,9 +160,21 @@ class Session {
     auto done = snapshots();
     if (!done)
       return done;
+    done = checkpoint(Phase::Prepare);
+    if (!done)
+      return done;
+    {
+      TraceRecorder::Scope timer(trace_, Phase::Prepare);
+      auto prepared = prepareInputs(inputs_->store, inputs_->graph, TaskExecutor(options_.threads),
+                                    options_.cancellation);
+      if (!prepared)
+        return prepared.error();
+      preparation_ = std::move(prepared.value());
+    }
     auto resolved = resolution();
     if (!resolved)
       return resolved.error();
+    result_.statistics.preparation = preparation_->statistics();
     result_.statistics.objects = resolved.value().data->objects.size();
     for (const auto &object : resolved.value().data->objects) {
       if (object.key.member)

@@ -1,4 +1,5 @@
 #include "nvld/cache/Replay.h"
+#include "nvld/input/Preparation.h"
 #include "nvld/target/Boundaries.h"
 #include <algorithm>
 namespace nvld::cache {
@@ -36,6 +37,7 @@ class Validator {
   const ResolutionOptions &options_;
   const Json &environment_;
   const std::string &build_;
+  PreparedInputs *preparation_;
   ReplayAttempt report_;
   std::map<uint32_t, ArchiveIndex> archives_;
   std::map<std::string, Prepared> prepared_;
@@ -51,6 +53,8 @@ class Validator {
     if (occurrence >= graph_.occurrences.size() ||
         graph_.occurrences[occurrence].kind != InputKind::Archive)
       return bad("archive occurrence changed");
+    if (preparation_)
+      return preparation_->archive({occurrence});
     auto found = archives_.find(occurrence);
     if (found != archives_.end())
       return &found->second;
@@ -79,6 +83,13 @@ class Validator {
     if (!occurrences || !equal(*occurrences, *payload.get("input-occurrences")))
       return bad("occurrences-changed");
 
+    // Full resolution parses every archive directory even when no symbol is pending.
+    for (const auto &occurrence : graph_.occurrences)
+      if (occurrence.kind == InputKind::Archive) {
+        auto index = archive(occurrence.id.index);
+        if (!index)
+          return index.error();
+      }
     auto recipes = amd64::boundaryRecipes(options_.boundaries);
     if (!recipes)
       return recipes.error();
@@ -119,10 +130,19 @@ class Validator {
       }
       if (memberName != row.get("member-name")->string())
         return bad("member-identity-changed");
-      auto object = elf::readObject(bytes);
-      if (!object)
-        return object.error();
-      auto shape = resolutionShape(object.value());
+      std::shared_ptr<const elf::ObjectFile> object;
+      if (preparation_) {
+        auto prepared = preparation_->object(occurrence.id, key.value().member);
+        if (!prepared)
+          return prepared.error();
+        object = std::move(prepared.value());
+      } else {
+        auto parsed = elf::readObject(bytes);
+        if (!parsed)
+          return parsed.error();
+        object = std::make_shared<const elf::ObjectFile>(std::move(parsed.value()));
+      }
+      auto shape = resolutionShape(*object);
       if (!shape)
         return shape.error();
       if (!shape.value().unsupported.empty())
@@ -133,10 +153,8 @@ class Validator {
       auto encoded = keyString(*row.get("object-key"));
       if (!encoded)
         return encoded.error();
-      prepared_.emplace(encoded.value(),
-                        Prepared{key.value(),
-                                 std::make_shared<const elf::ObjectFile>(std::move(object.value())),
-                                 std::move(memberName), std::move(digest)});
+      prepared_.emplace(encoded.value(), Prepared{key.value(), std::move(object),
+                                                  std::move(memberName), std::move(digest)});
       ++report_.shapeObjects;
     }
     for (const auto &row : payload.get("admitted-order")->array()) {
@@ -362,9 +380,10 @@ class Validator {
 
 public:
   Validator(const Certificate &certificate, const InputStore &store, const InputGraph &graph,
-            const ResolutionOptions &options, const Json &environment, const std::string &build)
+            const ResolutionOptions &options, const Json &environment, const std::string &build,
+            PreparedInputs *prepared)
       : certificate_(certificate), store_(store), graph_(graph), options_(options),
-        environment_(environment), build_(build) {}
+        environment_(environment), build_(build), preparation_(prepared) {}
   ReplayAttempt run() {
     auto fail = [&](const Failure &failure) {
       report_.reason =
@@ -388,7 +407,7 @@ public:
     done = events(payload);
     if (!done)
       return fail(done.error());
-    auto replay = detail::replayInputs(store_, graph_, options_, admissions_);
+    auto replay = detail::replayInputs(store_, graph_, options_, admissions_, preparation_);
     if (!replay)
       return fail(replay.error());
     if (!equal(finalBindings(*replay.value().data), *payload.get("final-bindings")))
@@ -406,7 +425,8 @@ public:
 } // namespace
 ReplayAttempt validateAndReplay(const Certificate &certificate, const InputStore &store,
                                 const InputGraph &graph, const ResolutionOptions &options,
-                                const Json &environment, const std::string &producerBuild) {
-  return Validator(certificate, store, graph, options, environment, producerBuild).run();
+                                const Json &environment, const std::string &producerBuild,
+                                PreparedInputs *prepared) {
+  return Validator(certificate, store, graph, options, environment, producerBuild, prepared).run();
 }
 } // namespace nvld::cache

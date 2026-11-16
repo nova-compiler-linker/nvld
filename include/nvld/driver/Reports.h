@@ -1,6 +1,7 @@
 #pragma once
 #include "nvld/algorithms/StartupOrder.h"
 #include "nvld/cache/Store.h"
+#include "nvld/input/Preparation.h"
 #include <chrono>
 namespace nvld {
 const char *phaseName(Phase phase);
@@ -33,6 +34,7 @@ struct LinkStatistics {
   uint64_t inputBytes = 0, inputFiles = 0, objects = 0, archiveMembers = 0, keptSections = 0;
   uint64_t outputBytes = 0, symbols = 0, patches = 0, peakRssBytes = 0;
   algorithms::ScanMetrics scan;
+  PreparationStatistics preparation;
   std::string cacheStatus = "off", cacheReason;
   uint64_t cacheReads = 0, cacheShapes = 0, cacheSkipped = 0, certificateBytes = 0;
   std::optional<algorithms::StartupOrdering> startup;

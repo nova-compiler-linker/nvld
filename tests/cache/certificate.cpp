@@ -1,6 +1,7 @@
 #include "Fixture.h"
 #include "nvld/cache/Replay.h"
 #include "nvld/image/Writer.h"
+#include <fstream>
 using namespace nvld::cache;
 std::vector<uint8_t> imageOf(ResolvedLink link) {
   auto validated = nova::validateRawElfForTesting(std::move(link));
@@ -118,6 +119,16 @@ void run(const char *path) {
   if (!weakHit.link)
     throw std::runtime_error(weakHit.reason);
   CHECK(weakHit.skippedSelections == 0 && weakHit.link->data->objects.size() == 1);
+
+  {
+    std::ofstream invalid(root / "A.a", std::ios::binary | std::ios::trunc);
+    invalid << "malformed archive";
+  }
+  auto malformed = cacheFixture(root, "app-weak.o");
+  auto invalidHit = validateAndReplay(weakCert.value(), malformed.store, malformed.graph, {},
+                                      cacheEnvironment(malformed), "test-build");
+  CHECK(!invalidHit.link);
+  CHECK(!resolveInputs(malformed.store, malformed.graph));
   fixture.graph.nodes[1].group = true;
   CertificateRecorder uncovered(fixture.store, fixture.graph, cacheEnvironment(fixture),
                                 "test-build");

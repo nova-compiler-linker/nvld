@@ -7,6 +7,7 @@
 #include "nvld/target/TlsTransforms.h"
 #include <memory>
 namespace nvld {
+class PreparedInputs;
 struct ObjectKey {
   InputOccurrenceId occurrence;
   std::optional<uint32_t> member;
@@ -67,9 +68,11 @@ namespace detail {
 // The cache validator proves the recorded order before using this path.
 Result<ResolvedLink> replayInputs(const InputStore &store, const InputGraph &graph,
                                   const ResolutionOptions &options,
-                                  const std::vector<ReplayAdmission> &admissions);
+                                  const std::vector<ReplayAdmission> &admissions,
+                                  PreparedInputs *prepared = nullptr);
 } // namespace detail
 Result<ResolvedLink> resolveInputs(const InputStore &store, const InputGraph &graph,
                                    const ResolutionOptions &options = {},
-                                   ResolutionObserver *observer = nullptr);
+                                   ResolutionObserver *observer = nullptr,
+                                   PreparedInputs *prepared = nullptr);
 } // namespace nvld

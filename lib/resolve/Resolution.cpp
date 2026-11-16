@@ -1,4 +1,5 @@
 #include "nvld/resolve/Resolution.h"
+#include "nvld/input/Preparation.h"
 #include "nvld/target/Boundaries.h"
 #include <queue>
 #include <set>
@@ -10,11 +11,14 @@ class Engine {
   const InputGraph &graph_;
   ResolutionOptions options_;
   ResolutionObserver *observer_;
+  PreparedInputs *preparation_;
   std::unique_ptr<ResolutionData> data_;
   std::map<uint32_t, ArchiveIndex> archives_;
   std::map<PhysicalKey, std::shared_ptr<const elf::ObjectFile>> prepared_;
   std::map<PhysicalKey, ObjectId> admitted_;
   Result<const ArchiveIndex *> archive(const InputOccurrence &occurrence) {
+    if (preparation_)
+      return preparation_->archive(occurrence.id);
     auto found = archives_.find(occurrence.snapshot.index);
     if (found != archives_.end())
       return &found->second;
@@ -57,10 +61,18 @@ class Engine {
         observer_->prepared(occurrence.id, member, *found->second);
       return std::make_pair(key, found->second);
     }
-    auto parsed = elf::readObject(bytes);
-    if (!parsed)
-      return withObject(parsed.error(), occurrence, member);
-    auto object = std::make_shared<const elf::ObjectFile>(std::move(parsed.value()));
+    std::shared_ptr<const elf::ObjectFile> object;
+    if (preparation_) {
+      auto prepared = preparation_->object(occurrence.id, member);
+      if (!prepared)
+        return withObject(prepared.error(), occurrence, member);
+      object = std::move(prepared.value());
+    } else {
+      auto parsed = elf::readObject(bytes);
+      if (!parsed)
+        return withObject(parsed.error(), occurrence, member);
+      object = std::make_shared<const elf::ObjectFile>(std::move(parsed.value()));
+    }
     prepared_[key] = object;
     if (observer_)
       observer_->prepared(occurrence.id, member, *object);
@@ -308,9 +320,9 @@ class Engine {
 
 public:
   Engine(const InputStore &store, const InputGraph &graph, ResolutionOptions options,
-         ResolutionObserver *observer)
+         ResolutionObserver *observer, PreparedInputs *prepared = nullptr)
       : store_(store), graph_(graph), options_(std::move(options)), observer_(observer),
-        data_(std::make_unique<ResolutionData>(observer)) {}
+        preparation_(prepared), data_(std::make_unique<ResolutionData>(observer)) {}
   Result<void> initialize() {
     for (size_t i = 0; i < graph_.occurrences.size(); ++i) {
       const auto &o = graph_.occurrences[i];
@@ -487,11 +499,13 @@ public:
 } // namespace
 Result<ResolvedLink> detail::replayInputs(const InputStore &store, const InputGraph &graph,
                                           const ResolutionOptions &options,
-                                          const std::vector<ReplayAdmission> &admissions) {
-  return Engine(store, graph, options, nullptr).replay(admissions);
+                                          const std::vector<ReplayAdmission> &admissions,
+                                          PreparedInputs *prepared) {
+  return Engine(store, graph, options, nullptr, prepared).replay(admissions);
 }
 Result<ResolvedLink> resolveInputs(const InputStore &store, const InputGraph &graph,
-                                   const ResolutionOptions &options, ResolutionObserver *observer) {
-  return Engine(store, graph, options, observer).run();
+                                   const ResolutionOptions &options, ResolutionObserver *observer,
+                                   PreparedInputs *prepared) {
+  return Engine(store, graph, options, observer, prepared).run();
 }
 } // namespace nvld

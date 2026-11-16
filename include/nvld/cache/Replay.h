@@ -9,5 +9,6 @@ struct ReplayAttempt {
 // A miss is expected control flow; current input errors are diagnosed by full resolution.
 ReplayAttempt validateAndReplay(const Certificate &certificate, const InputStore &store,
                                 const InputGraph &graph, const ResolutionOptions &options,
-                                const Json &environment, const std::string &producerBuild);
+                                const Json &environment, const std::string &producerBuild,
+                                PreparedInputs *prepared = nullptr);
 } // namespace nvld::cache
