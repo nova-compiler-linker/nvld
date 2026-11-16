@@ -1,11 +1,11 @@
-#include "nvld/driver/SdkBind.h"
+#include "nvld/driver/GnuSdk.h"
 #include <iostream>
 using namespace nvld;
 int main(int argc, char **argv) {
   try {
     auto run = [&]() -> Result<Json> {
-      if (argc != 3)
-        return fail("NOVA-L-COMMAND-LINE", "usage: nvld-sdk-bind TEMPLATE.json SDK.json",
+      if (argc != 3 && argc != 4)
+        return fail("NOVA-L-COMMAND-LINE", "usage: nvld-sdk-bind TEMPLATE.json SDK.json [SYSROOT]",
                     FailureClass::Request);
       auto cwd = std::filesystem::current_path();
       auto source = absolutePath(cwd, argv[1]), output = absolutePath(cwd, argv[2]);
@@ -13,7 +13,15 @@ int main(int argc, char **argv) {
         return source.error();
       if (!output)
         return output.error();
-      auto bound = writeBoundSdk(source.value(), output.value());
+      std::optional<std::filesystem::path> sysroot;
+      if (argc == 4) {
+        auto path = absolutePath(cwd, argv[3]);
+        if (!path)
+          return path.error();
+        sysroot = path.value();
+      }
+      auto bound = sysroot ? writeImportedGnuSdk(source.value(), *sysroot, output.value())
+                           : writeBoundSdk(source.value(), output.value());
       if (!bound)
         return bound.error();
       return Json(Json::Object{{"schema", Json(int64_t{1})},

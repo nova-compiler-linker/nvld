@@ -75,7 +75,7 @@ build/debug/nvld --request /absolute/path/link.json \
 
 请求及 SDK schema 见 [工程契约](docs/engineering-contract.md)。`--threads N` 控制对象准备与 N1 工作线程；`--explain-symbol NAME` 将符号的提供者与引用／抽取因果链写入 `--trace`。stdout 始终只有一条 JSON 响应。先写入私有临时文件，独立复读 ELF 后原子替换主产物；辅助文件失败只产生 warning。
 
-`nvld-sdk-bind TEMPLATE.json SDK.json` 为显式 CRT／归档清单绑定当前摘要，并将路径解析为绝对路径；已有 digest 会按当前文件更新。它不选择 GNU 工具链版本，也不下载或构建 Runtime。
+`nvld-sdk-bind TEMPLATE.json SDK.json` 为显式 CRT／归档清单绑定当前摘要，并将路径解析为绝对路径；已有 digest 会按当前文件更新。可选第三参数 SYSROOT 在准备阶段展开受限 GNU 静态归档脚本，详情见 [GNU SDK 物化](docs/gnu-sdk.md)。它不选择 GNU 工具链版本，也不下载或构建 Runtime。
 
 `nvld-sdk-inspect SDK.json [LINK-MAP.json]` 核验 SDK 文件摘要并统计全部成员的节、重定位、TLS／IFUNC／EH 需求；报告区分已选对象和未选成员。它提供输入清单，不能替代真实 SDK 的链接与运行验收。
 

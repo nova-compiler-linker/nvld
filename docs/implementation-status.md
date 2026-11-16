@@ -64,6 +64,8 @@
 
 | 大型 GNU 闭包证书预算与字节观测 | 完成 | 64 MiB 字节上限保持不变，codec 节点上限独立为 4m；真实 446 对象／440 归档成员生成约 20 MB 证书，再次命中且产物相同，报告实际保存大小 |
 
+| 显式 sysroot 的 GNU SDK 脚本物化 | 完成 | GROUP／INPUT／AS_NEEDED、相对与 sysroot 路径、循环／逃逸／硬链接拒绝；真实 libm.a 展开后 C++／libm 闭包由 NVLD 写出 |
+
 LLD 双系统验收与固定 GNU SDK／真实 Nova 工具链端到端集成仍在实施中；以上检查不构成 Linux 执行或性能结论。
 
 当前构建与源码统计见 [本轮检查记录](evidence/implementation-checks-2026-11-16.json)；源码行数包含空行和注释，核心、测试、工具、适配分别计数，不能把总数视为核心代码量。

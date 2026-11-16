@@ -52,7 +52,7 @@ add_library(nvld_algorithms
 target_link_libraries(nvld_algorithms PUBLIC nvld_support)
 target_compile_options(nvld_algorithms PRIVATE -Wall -Wextra -Wconversion -Wshadow)
 
-add_library(nvld_core lib/nova/ObjectRecord.cpp lib/driver/ObjectBind.cpp lib/input/ObjectWriter.cpp lib/driver/Request.cpp lib/driver/Sdk.cpp lib/input/Snapshot.cpp lib/input/ElfReader.cpp lib/input/ArchiveReader.cpp lib/resolve/Symbols.cpp lib/resolve/Reasons.cpp lib/resolve/Resolution.cpp lib/image/EhFrame.cpp lib/target/amd64/Rules.cpp lib/target/amd64/TlsTransforms.cpp lib/nova/Contracts.cpp lib/nova/Record.cpp lib/nova/Validator.cpp lib/image/AddressMap.cpp lib/image/Patches.cpp lib/image/SectionPolicy.cpp lib/image/Resources.cpp lib/image/Layout.cpp lib/image/SymbolValues.cpp lib/target/amd64/Boundaries.cpp lib/image/Fixups.cpp lib/image/Inspector.cpp lib/image/Writer.cpp lib/algorithms/StartupProfile.cpp lib/algorithms/StartupCost.cpp lib/algorithms/StartupOrder.cpp lib/cache/Shape.cpp lib/cache/Certificate.cpp lib/cache/Replay.cpp lib/cache/Store.cpp lib/driver/Reports.cpp lib/Linker.cpp lib/driver/CommandLine.cpp lib/resolve/Rules.cpp lib/input/Preparation.cpp lib/driver/ProfileImport.cpp lib/driver/SdkInspect.cpp lib/driver/SdkBind.cpp lib/nova/Physical.cpp)
+add_library(nvld_core lib/driver/GnuScript.cpp lib/driver/GnuSdk.cpp lib/nova/ObjectRecord.cpp lib/driver/ObjectBind.cpp lib/input/ObjectWriter.cpp lib/driver/Request.cpp lib/driver/Sdk.cpp lib/input/Snapshot.cpp lib/input/ElfReader.cpp lib/input/ArchiveReader.cpp lib/resolve/Symbols.cpp lib/resolve/Reasons.cpp lib/resolve/Resolution.cpp lib/image/EhFrame.cpp lib/target/amd64/Rules.cpp lib/target/amd64/TlsTransforms.cpp lib/nova/Contracts.cpp lib/nova/Record.cpp lib/nova/Validator.cpp lib/image/AddressMap.cpp lib/image/Patches.cpp lib/image/SectionPolicy.cpp lib/image/Resources.cpp lib/image/Layout.cpp lib/image/SymbolValues.cpp lib/target/amd64/Boundaries.cpp lib/image/Fixups.cpp lib/image/Inspector.cpp lib/image/Writer.cpp lib/algorithms/StartupProfile.cpp lib/algorithms/StartupCost.cpp lib/algorithms/StartupOrder.cpp lib/cache/Shape.cpp lib/cache/Certificate.cpp lib/cache/Replay.cpp lib/cache/Store.cpp lib/driver/Reports.cpp lib/Linker.cpp lib/driver/CommandLine.cpp lib/resolve/Rules.cpp lib/input/Preparation.cpp lib/driver/ProfileImport.cpp lib/driver/SdkInspect.cpp lib/driver/SdkBind.cpp lib/nova/Physical.cpp)
 file(GLOB_RECURSE NVLD_ID_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/include/*.h ${CMAKE_CURRENT_SOURCE_DIR}/lib/*.cpp)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${NVLD_ID_SOURCES})
 set(NVLD_SOURCE_ID "nvld-policy-1:${CMAKE_CXX_COMPILER_ID}:${CMAKE_CXX_COMPILER_VERSION}:${CMAKE_SYSTEM_NAME}:${CMAKE_BUILD_TYPE}:${NVLD_SANITIZE}")
@@ -329,4 +329,11 @@ if(BUILD_TESTING)
   add_executable(nvld-certificate-codec-tests tests/cache/codec.cpp)
   target_link_libraries(nvld-certificate-codec-tests PRIVATE nvld_core)
   add_test(NAME cache.codec-budget COMMAND nvld-certificate-codec-tests)
+endif()
+if(BUILD_TESTING)
+  add_executable(nvld-gnu-sdk-tests tests/driver/gnu-sdk.cpp)
+  target_link_libraries(nvld-gnu-sdk-tests PRIVATE nvld_core)
+  add_test(NAME driver.gnu-sdk COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/input/run_elf.py ${CMAKE_CXX_COMPILER}
+    $<TARGET_FILE:nvld-gnu-sdk-tests>)
 endif()
