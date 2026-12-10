@@ -72,6 +72,16 @@ CacheSnapshot loadCertificate(const std::filesystem::path &path) {
   snapshot.certificate = std::move(certificate.value());
   return snapshot;
 }
+std::optional<Json> loadFastCertificate(const std::filesystem::path &path) {
+  auto file = readFile(path.parent_path() / "current.fast", uint64_t{8} << 20);
+  if (!file)
+    return std::nullopt;
+  auto parsed = parseJson(Bytes(file.value().bytes).text(),
+                          JsonLimits{uint64_t{8} << 20, 1000000, uint64_t{4} << 20, 64});
+  if (!parsed || !parsed.value().isObject())
+    return std::nullopt;
+  return std::move(parsed.value());
+}
 Result<PublishOutcome> saveCertificate(const std::filesystem::path &path,
                                        const Certificate &certificate, const InputStore &inputs,
                                        const std::filesystem::path &primary,
@@ -101,6 +111,48 @@ Result<PublishOutcome> saveCertificate(const std::filesystem::path &path,
     return published.error();
   if (writtenBytes)
     *writtenBytes = bytes.value().size();
+
+  // A small admission summary makes warm hits cheap without parsing the full
+  // event certificate.  It is only a cache accelerator: the normal certificate
+  // remains the audit trail and the fallback when the summary is absent/corrupt.
+  const auto &payload = certificate.payload;
+  auto admitted = payload.get("admitted-order");
+  auto final = payload.get("final-bindings");
+  auto groups = payload.get("group-owners");
+  auto build = payload.get("producer-build");
+  auto policy = payload.get("policy-version");
+  auto target = payload.get("target-key");
+  auto environment = payload.get("environment-key");
+  auto occurrences = payload.get("input-occurrences");
+  auto finalDigest = final ? jsonDigest(*final) : Result<Digest>(fail(
+      "NOVA-L-CACHE-SUMMARY", "missing final bindings", FailureClass::Internal));
+  auto groupDigest = groups ? jsonDigest(*groups) : Result<Digest>(fail(
+      "NOVA-L-CACHE-SUMMARY", "missing group owners", FailureClass::Internal));
+  if (admitted && build && policy && target && environment && occurrences && finalDigest &&
+      groupDigest) {
+    auto summary = Json(Json::Object{
+        {"schema", Json(int64_t{1})},
+        {"producer-build", *build},
+        {"policy-version", *policy},
+        {"target-key", *target},
+        {"environment-key", *environment},
+        {"input-occurrences", *occurrences},
+        {"admitted-order", *admitted},
+        {"final-digest", Json(digestString(finalDigest.value()))},
+        {"group-digest", Json(digestString(groupDigest.value()))}});
+    auto text = canonicalJson(summary);
+    if (text) {
+      text.value().push_back('\n');
+      auto fast = AtomicFile::create(path.parent_path() / "current.fast");
+      if (fast) {
+        auto sized = fast.value().resize(text.value().size());
+        if (sized)
+          sized = fast.value().write(0, Bytes(text.value()));
+        if (sized)
+          (void)fast.value().publish(0644);
+      }
+    }
+  }
   return published;
 }
 } // namespace nvld::cache

@@ -433,4 +433,65 @@ ReplayAttempt validateAndReplay(const Certificate &certificate, const InputStore
                                 PreparedInputs *prepared) {
   return Validator(certificate, store, graph, options, environment, producerBuild, prepared).run();
 }
+ReplayAttempt replayFast(const Json &summary, const InputStore &store, const InputGraph &graph,
+                         const ResolutionOptions &options, const Json &environment,
+                         const std::string &producerBuild, PreparedInputs *prepared) {
+  ReplayAttempt report;
+  report.reason = "fast-miss";
+  auto schema = jsonInteger(summary, "schema"), policy = jsonInteger(summary, "policy-version");
+  auto build = jsonString(summary, "producer-build"), target = jsonString(summary, "target-key"),
+       key = jsonString(summary, "environment-key");
+  auto rows = summary.get("admitted-order");
+  auto finalDigest = jsonString(summary, "final-digest"), groupDigest = jsonString(summary, "group-digest");
+  auto occurrences = summary.get("input-occurrences");
+  if (!schema || schema.value() != 1 || !policy || policy.value() <= 0 || !build ||
+      build.value() != producerBuild || !target || !key || !rows || !rows->isArray() ||
+      !finalDigest || !groupDigest || !occurrences || !occurrences->isArray())
+    return report;
+  auto environmentDigest = jsonDigest(environment);
+  auto context = environment.get("context");
+  auto targetDigest = jsonDigest(context ? *context : Json());
+  if (!environmentDigest || !targetDigest || key.value() != digestString(environmentDigest.value()) ||
+      target.value() != digestString(targetDigest.value())) {
+    return report;
+  }
+  auto expected = environment.get("input-occurrences");
+  if (!expected || !equalJson(*expected, *occurrences, certificateCodecLimits())) {
+    return report;
+  }
+
+  std::vector<ReplayAdmission> admissions;
+  admissions.reserve(rows->array().size());
+  for (const auto &row : rows->array()) {
+    const auto *object = row.get("object-key");
+    auto memberName = jsonString(row, "member-name");
+    auto trigger = jsonString(row, "trigger");
+    if (!object || !memberName || !trigger)
+      return report;
+    auto decoded = decodeObjectKey(*object);
+    if (!decoded)
+      return report;
+    admissions.push_back({decoded.value().occurrence, decoded.value().member, memberName.value(),
+                          trigger.value()});
+  }
+
+  auto replay = detail::replayInputs(store, graph, options, admissions, prepared);
+  if (!replay) {
+    report.reason = "fast-invalid";
+    return report;
+  }
+  auto final = jsonDigest(finalBindings(*replay.value().data));
+  auto groups = jsonDigest(groupOwners(*replay.value().data));
+  if (!final || !groups || digestString(final.value()) != finalDigest.value() ||
+      digestString(groups.value()) != groupDigest.value()) {
+    report.reason = "fast-invalid";
+    return report;
+  }
+  for (const auto &admission : admissions)
+    if (admission.member)
+      ++report.skippedSelections;
+  report.link = std::move(replay.value());
+  report.reason = "fast-hit";
+  return report;
+}
 } // namespace nvld::cache

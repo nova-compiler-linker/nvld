@@ -124,6 +124,17 @@ class Session {
     if (cachePath_) {
       result_.statistics.cacheStatus = "miss";
       if (request.optimizations.cache != CacheMode::Refresh) {
+        const bool allowFast = std::getenv("NVLD_CERT_NO_FAST") == nullptr;
+        if (allowFast) if (auto fast = cache::loadFastCertificate(*cachePath_)) {
+          auto replay = cache::replayFast(*fast, inputs_->store, inputs_->graph, options,
+                                          environment_, producerBuild(), preparation_.get());
+          result_.statistics.cacheReason = replay.reason;
+          if (replay.link) {
+            result_.statistics.cacheStatus = "hit";
+            result_.statistics.cacheSkipped = replay.skippedSelections;
+            return std::move(*replay.link);
+          }
+        }
         auto snapshot = cache::loadCertificate(*cachePath_);
         result_.statistics.certificateBytes = snapshot.bytes;
         result_.statistics.cacheReason =
@@ -342,7 +353,8 @@ class Session {
     }
     if (map) {
       auto saved =
-          saveJsonArtifact(*options_.mapPath, *map, loaded_->request.output, inputs_->store);
+          saveJsonArtifact(*options_.mapPath, *map, loaded_->request.output, inputs_->store,
+                           JsonLimits{uint64_t{256} << 20, 8000000, uint64_t{16} << 20, 128});
       if (!saved)
         auxiliaryWarning(saved.error());
     }

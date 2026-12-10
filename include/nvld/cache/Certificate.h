@@ -24,6 +24,7 @@ class CertificateRecorder : public ResolutionObserver {
   uint64_t event_ = 0;
   std::optional<Failure> failure_;
   std::string unsupported_;
+  bool lean_ = false;
   void read(std::string kind, Json key, Json value);
   void write(std::string kind, Json key, Json value);
 

@@ -53,5 +53,5 @@ Result<void> verifyAuxiliaryPaths(const std::vector<std::filesystem::path> &path
                                   const std::filesystem::path &primary, const InputStore &inputs);
 Result<PublishOutcome> saveJsonArtifact(const std::filesystem::path &path, const Json &document,
                                         const std::filesystem::path &primary,
-                                        const InputStore &inputs);
+                                        const InputStore &inputs, JsonLimits limits = {});
 } // namespace nvld

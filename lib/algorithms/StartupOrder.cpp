@@ -73,6 +73,34 @@ Result<StartupOrdering> orderStartup(const ResourcePlan &resources, const Startu
       order[entry.first] = std::move(entry.second);
     problem.seeds.push_back(std::move(order));
   }
+  // A deterministic hot-first seed: keep cold items in their original relative order,
+  // but put the hot items of each contiguous domain first, ordered by phase and heat.
+  // The search only accepts it when it lowers the objective, so it cannot hurt.
+  {
+    SearchOrder hotFirst = problem.initial;
+    for (const auto &domain : problem.domains) {
+      auto &order = hotFirst[domain.output];
+      const auto &base = problem.initial.at(domain.output);
+      std::vector<uint32_t> hot, cold;
+      for (size_t i = domain.begin; i < domain.end; ++i)
+        (problem.items.at(base[i]).hot ? hot : cold).push_back(base[i]);
+      std::stable_sort(hot.begin(), hot.end(), [&](uint32_t a, uint32_t b) {
+        const auto &ia = problem.items.at(a), &ib = problem.items.at(b);
+        if (ia.firstPhase != ib.firstPhase)
+          return ia.firstPhase < ib.firstPhase;
+        if (ia.heat != ib.heat)
+          return ia.heat > ib.heat;
+        return a < b;
+      });
+      std::vector<uint32_t> merged;
+      merged.reserve(hot.size() + cold.size());
+      merged.insert(merged.end(), hot.begin(), hot.end());
+      merged.insert(merged.end(), cold.begin(), cold.end());
+      for (size_t i = domain.begin; i < domain.end; ++i)
+        order[i] = merged[i - domain.begin];
+    }
+    problem.seeds.push_back(std::move(hotFirst));
+  }
   ScanOptions sequential;
   sequential.mode = ScanOptions::Mode::Off;
   sequential.cancellation = cancellation;

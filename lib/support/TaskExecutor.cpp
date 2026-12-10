@@ -34,6 +34,17 @@ Result<void> TaskExecutor::parallelFor(size_t count, const std::function<Result<
       }
     }
   };
+  // For a handful of tasks, thread creation/join is more expensive than the work.
+  // Keep the result order deterministic by running the same worker loop serially.
+  if (threads_ <= 1 || count <= std::max<size_t>(8, threads_)) {
+    worker();
+    if (cancel && cancel->cancelled())
+      return fail("NOVA-L-CANCELLED", "operation cancelled", FailureClass::Resource);
+    for (auto &error : errors)
+      if (error)
+        return std::move(*error);
+    return {};
+  }
   std::vector<std::thread> workers;
   try {
     for (size_t i = 1; i < std::min<size_t>(threads_, count); ++i)

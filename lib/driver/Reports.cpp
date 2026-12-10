@@ -391,11 +391,11 @@ Result<void> verifyAuxiliaryPaths(const std::vector<std::filesystem::path> &path
 }
 Result<PublishOutcome> saveJsonArtifact(const std::filesystem::path &path, const Json &document,
                                         const std::filesystem::path &primary,
-                                        const InputStore &inputs) {
+                                        const InputStore &inputs, JsonLimits limits) {
   auto safe = verifyAuxiliaryPaths({path}, primary, inputs);
   if (!safe)
     return safe.error();
-  auto bytes = canonicalJson(document);
+  auto bytes = canonicalJson(document, limits);
   if (!bytes)
     return bytes.error();
   bytes.value().push_back('\n');

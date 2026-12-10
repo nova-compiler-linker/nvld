@@ -13,6 +13,7 @@ Result<std::filesystem::path> certificatePath(const std::filesystem::path &direc
 Result<void> protectCachePath(const std::filesystem::path &path,
                               const std::filesystem::path &primary, const InputStore &inputs);
 CacheSnapshot loadCertificate(const std::filesystem::path &path);
+std::optional<Json> loadFastCertificate(const std::filesystem::path &path);
 Result<PublishOutcome> saveCertificate(const std::filesystem::path &path,
                                        const Certificate &certificate, const InputStore &inputs,
                                        const std::filesystem::path &primary,

@@ -11,4 +11,7 @@ ReplayAttempt validateAndReplay(const Certificate &certificate, const InputStore
                                 const InputGraph &graph, const ResolutionOptions &options,
                                 const Json &environment, const std::string &producerBuild,
                                 PreparedInputs *prepared = nullptr);
+ReplayAttempt replayFast(const Json &summary, const InputStore &store, const InputGraph &graph,
+                         const ResolutionOptions &options, const Json &environment,
+                         const std::string &producerBuild, PreparedInputs *prepared = nullptr);
 } // namespace nvld::cache

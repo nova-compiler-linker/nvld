@@ -1,6 +1,7 @@
 #include "nvld/cache/Certificate.h"
 #include "nvld/input/Preparation.h"
 #include <algorithm>
+#include <cstdlib>
 namespace nvld::cache {
 namespace {
 Json number(uint64_t value) { return Json(static_cast<int64_t>(value)); }
@@ -64,8 +65,13 @@ CertificateRecorder::CertificateRecorder(const InputStore &store, const InputGra
                                          Json environment, std::string build,
                                          PreparedInputs *prepared)
     : store_(store), graph_(graph), environment_(std::move(environment)), build_(std::move(build)),
-      preparation_(prepared) {}
+      preparation_(prepared) {
+  const char *lean = std::getenv("NVLD_CERT_LEAN");
+  lean_ = lean && std::string_view(lean) == "1";
+}
 void CertificateRecorder::read(std::string kind, Json key, Json value) {
+  if (lean_)
+    return;
   if (reads_.size() + decisions_.size() >= 4000000) {
     unsupported_ = "event-budget";
     return;

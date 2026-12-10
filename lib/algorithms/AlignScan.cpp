@@ -3,6 +3,7 @@
 #include <chrono>
 #include <limits>
 #include <new>
+#include <stdexcept>
 namespace nvld::algorithms {
 namespace {
 Failure error(FailureClass category, std::string code, std::string message, Phase phase) {

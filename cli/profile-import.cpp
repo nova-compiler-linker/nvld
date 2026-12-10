@@ -18,13 +18,14 @@ int main(int argc, char **argv) {
       if (!outputPath)
         return outputPath.error();
       InputStore inputs(uint64_t{256} << 20);
-      auto mapFile = readFile(mapPath.value(), uint64_t{64} << 20),
+      auto mapFile = readFile(mapPath.value(), uint64_t{256} << 20),
            sampleFile = readFile(samplePath.value(), uint64_t{64} << 20);
       if (!mapFile)
         return mapFile.error();
       if (!sampleFile)
         return sampleFile.error();
-      auto map = parseJson(Bytes(mapFile.value().bytes).text()),
+      JsonLimits mapLimits{uint64_t{256} << 20, 8000000, uint64_t{16} << 20, 128};
+      auto map = parseJson(Bytes(mapFile.value().bytes).text(), mapLimits),
            samples = parseJson(Bytes(sampleFile.value().bytes).text());
       if (!map)
         return map.error();
