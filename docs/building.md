@@ -97,6 +97,8 @@ DESTDIR=/tmp/nvld-stage cmake --install build/release --prefix /usr/local
 
 输出是单行 JSON，包含 `tool`、`version`、`schema`、`targets`、`abi`、`runtime` 和 `extensions`。发布包中的 `SOURCE_INFO.json` 会记录同一份 capabilities、源码提交和构建环境。
 
+卸载只需删除安装前缀下的 `bin/nvld*` 和 `share/doc/nvld/`；NVLD 不注册服务、不写系统配置，也不会自动删除用户的缓存、map、trace 或构建目录。发布包解压即用，不要求安装到系统路径。
+
 ## 5. 源码构建与离线
 
 - 源码构建不需要网络；依赖必须预先安装。
