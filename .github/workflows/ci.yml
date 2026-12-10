@@ -75,6 +75,9 @@ jobs:
             --build-dir build/bench \
             --no-lld \
             --output benchmark-results
+          python3 benchmarks/gate.py \
+            --results benchmark-results \
+            --output benchmark-results/gate
       - name: Upload benchmark results
         if: always()
         uses: actions/upload-artifact@v4

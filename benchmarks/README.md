@@ -141,6 +141,16 @@ python3 benchmarks/lld_n1.py \
 
 它不比较性能，也不把冒烟结果当正式 benchmark。正式结果在目标 Linux 机器上按第 2 节命令运行，原始数据归档到发布包或 `docs/evidence/`。
 
+`benchmarks/gate.py` 可做结构/字节一致性门禁；提供 `--baseline` 时按 `--max-regression` 检查每个非 LLD run 的中位数回退：
+
+```sh
+python3 benchmarks/gate.py --results results/<timestamp> \
+  --baseline results/<previous>/link-results.json \
+  --max-regression 0.10
+```
+
+没有 baseline 时只检查 schema、样本、中位数和 N1/N2 字节一致性；这不是性能门禁，不能把“gate 通过”写成“性能没有回退”。
+
 ## 7. 未完成
 
 - 真实应用负载、编辑轨迹和启动 profile 的采集；
