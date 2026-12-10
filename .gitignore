@@ -13,6 +13,8 @@ compile_commands.json
 /cache/
 /.cache/
 /tmp/
+/results/
+/dist/
 
 # Python
 __pycache__/

@@ -37,6 +37,9 @@ Linux x86-64 实机已完成首轮执行与性能验收：20k／100k／N3 基准
 | [工程契约](docs/engineering-contract.md) | 机器协议、对象记录、完整工具链交付要求 |
 | [LLD 参考记录](docs/architecture/lld-reference.md) | 固定源码快照、借鉴点和架构取舍 |
 | [Benchmark 汇总](docs/benchmark-report-2026-12-10.md) | NVC／NVLD 首轮 Linux 实机数据、口径、结论矩阵和未完成边界 |
+| [构建与安装](docs/building.md) | 支持矩阵、依赖、预设、安装布局、离线构建和失败诊断 |
+| [发布与版本](docs/releasing.md) | 版本号、协议身份、打包、校验和、签名、发布与回滚 |
+| [Benchmark 基础设施](benchmarks/README.md) | N1／N2／N3 运行器、体积基线、数据格式和 CI 冒烟 |
 | [协作规则](AGENTS.md) | 后续实现必须遵守的边界和验证要求 |
 
 架构图：[预览](docs/architecture/pipeline.png) · [可编辑 draw.io 文件](docs/architecture/pipeline.drawio)。历史讨论稿保存在 [docs/archive/](docs/archive/)，不作为当前实现依据。
@@ -48,13 +51,14 @@ include/nvld/                 核心、算法和会话 API
 lib/                          support、输入、解析、ABI、镜像、研究实现
 cli/                          schema 1 命令行入口
 tests/                        模块测试与真实跨目标对象集成检查
+benchmarks/                   N1/N2/N3 运行器和体积基线
 docs/                         架构、工程契约、研究依据与实现记录
-tools/                        探针与交接工具
+tools/                        探针、交接与发行打包工具
 ```
 
 模块状态和检查范围见 [实现记录](docs/implementation-status.md)。
 
-当前 NVLD 自有源码共 22,504 行（截至 2026-12-10），其中核心 16,171 行，测试 4,367 行，工具 896 行，LLD 适配 1,070 行；按含注释／空行的物理源码行统计。NVC 联调在 2026-11-17 记录中另净增 887 行，单独计数。上一轮构建与计数口径见 [检查记录](docs/evidence/implementation-checks-2026-11-17.json)；本轮新增的缓存与布局改动见 [Benchmark 汇总](docs/benchmark-report-2026-12-10.md)。
+当前 NVLD 自有源码共 24,374 行（截至 2026-12-10），其中核心 16,174 行，测试 4,367 行，工具 1,213 行，benchmark 1,550 行，LLD 适配 1,070 行；按含注释／空行的物理源码行统计。NVC 联调在 2026-11-17 记录中另净增 887 行，单独计数。上一轮构建与计数口径见 [检查记录](docs/evidence/implementation-checks-2026-11-17.json)；本轮新增的缓存、布局、发行与 benchmark 基础设施见 [Benchmark 汇总](docs/benchmark-report-2026-12-10.md)。
 
 ## 构建已实现模块
 
@@ -128,25 +132,27 @@ LLD 研究路径已有 [N1 完整构建补丁、N2 保守外部闭包证书和 N
 
 ### 1. 三平台发行与源码构建
 
-- [ ] 提供 Windows、macOS、Ubuntu 三类发行包。先确定各宿主的架构、最低系统版本、运行依赖、压缩格式及安装／卸载方式；当前宿主实现仅覆盖 POSIX，Windows 需要文件事务、路径、信号、线程和宽整数适配及实际检查。
-- [ ] 保持宿主与目标概念独立：三个宿主包不自动代表支持 PE／Mach-O 输出，当前链接目标仍为 Linux x86-64 ELF64 静态 ET_EXEC；新增目标另行设计。
-- [ ] 支持从源码构建，明确编译器／CMake 版本与依赖、离线构建条件、安装布局、工具链选择和失败诊断，并在三个平台实际验证。
-- [ ] 后续确定包管理和版本策略：源码版本、能力／协议版本、SDK／Runtime 身份如何关联，依赖版本约束、升级／回退、兼容性及缓存失效如何判断。
-- [ ] 后续设计动态发版流程、发布频率、tag／版本号、变更记录、提交与分支约定，以及产物校验、签名、来源和可复现性记录；当前不擅自固定这些政策。
-- [ ] 建立 CI/CD：三平台构建矩阵、模块／集成／sanitizer 检查、发布门禁、产物归档及发布自动化。当前按模块本地检查并提交，不等同于已有 CI/CD。
+- [x] 建立发行基础设施：`cmake --install` 的 `GNUInstallDirs` 布局、`tools/package-release.py` 确定性 tar.gz/zip、`SOURCE_INFO.json`、`SHA256SUMS`、可选 GPG 签名和源码包；CI/release 工作流已接入。Windows 宿主移植仍未完成，因此当前发行脚本只覆盖 Ubuntu 和 macOS，实际发布包以 release 工作流产出的校验和为准。
+- [x] 保持宿主与目标概念独立：发行包和 `--capabilities` 明确写出目标固定为 Linux x86-64 ELF64 静态 ET_EXEC；宿主包不声明 PE／Mach-O 输出。
+- [x] 支持从源码构建：`docs/building.md` 记录编译器／CMake 版本、依赖、离线条件、安装布局、工具链选择和失败诊断；`clang-debug`、`clang-release`、`clang-sanitize`、`clang-fuzz` 预设可用。
+- [x] 确定版本策略：`project(nvld VERSION ...)` + `NVLD_VERSION_SUFFIX`，tag 为 `v<version>`；协议 schema、对象 ABI、Runtime、N1/N2/N3 扩展和 N2 shape/policy 版本独立记录在 `docs/releasing.md`，缓存按身份失效。
+- [x] 建立发版流程：tag 触发、tag 必须在 main、版本与 CMake 一致、构建/测试/打包/校验和/可选签名/Release notes/回滚说明均已写入 `.github/workflows/release.yml` 和 `docs/releasing.md`。
+- [x] 建立 CI/CD：Linux 三套预设 + macOS + fuzz 构建 + benchmark 冒烟 + 安装/打包冒烟 + Windows 非阻塞可移植性探针；正式三平台发行验证和 Windows 端口仍待完成。
+- [ ] 完成 Windows 宿主适配（文件事务、路径、信号、线程、宽整数）并实际构建、测试、打包；完成后再把 Windows 加入 release 矩阵。
 
 ### 2. 体积基线与优化
 
-- [ ] 分别统计 NVLD 自身发行二进制、其动态／静态依赖、调试符号、压缩包，以及生成 ELF 的文件大小／LOAD 文件字节／内存大小；记录平台、构建选项和工具版本。
-- [ ] 建立 Release、去调试符号、独立调试文件和可选链接优化的对照，核对许可证、运行依赖与调试可用性；保留可以复现的原始产物和统计。
+- [x] 建立体积基线工具 `benchmarks/size.py`：记录六个发行二进制、动态依赖、gzip/strip 字节、生成 ELF 的 `size` 与 LOAD 段、N2 证书/sidecar、N3 map；支持 JSON 和 Markdown 输出。
+- [ ] 用固定构建选项和输入实际采集 Release、去调试符号、独立调试文件和可选链接优化的体积数据；当前只有工具，没有对外体积结论。
 - [ ] 在同一输入与功能配置下比较 NVLD／LLD 产物，解释对齐空洞、符号表、EH、GOT／IFUNC 和保留节的差异；不能为缩体积偷偷引入范围外的 GC／ICF 或删除语义。
 - [ ] 单独统计 N2 证书、缓存增长／清理和 N3 顺序引入的文件增长；体积变化与性能结果一起报告。
 
 ### 3. Benchmark 套件与研究验收
 
+- [x] 建立 `benchmarks/` 基础设施：`run.py` 统一入口、`link.py`（N1/N2/N3/LLD/RSS/trace）、`n1_bench.cpp`、`size.py`、JSON/Markdown 输出、CI 冒烟任务；首轮 Linux 全量运行和原始数据见 [Benchmark 汇总](docs/benchmark-report-2026-12-10.md)。
 - [x] 首轮已建立固定版本和摘要的 Linux x86-64 合成负载（20k／100k／N3）、真实 NVC e2e 576 例和源码压测 11,299 例；真实应用、编辑轨迹和启动 profile 仍待补。
 - [x] 首轮已记录机器、OS、工具链、编译选项、线程数、输入规模、重复次数和原始样本；v2 主机 load average 50–60，最终对外数字仍需空载复测。
-- [ ] 比较 NVLD、同提交原版 LLD 和改造版 LLD 的完整阶段时间、CPU、峰值 RSS、I/O 和产物体积；当前只有 LLD 端到端参考，不是公平加速比。
+- [ ] 比较 NVLD、同提交原版 LLD 和改造版 LLD 的完整阶段时间、CPU、峰值 RSS、I/O 和产物体积；`benchmarks/lld_n1.py` 已覆盖原版/改造版 N1 的计时与字节一致，NVLD/LLD 全阶段和资源指标仍待补，当前不是公平加速比。
 - [x] N1：首轮覆盖 off／on／auto、20k／100k、线程数和产物字节一致；不同块长／对齐和回退矩阵仍待补。
 - [x] N2：首轮覆盖 20k cold／fast-hit、证书 22.1 MB、sidecar 19 KB、checked-reads 和 100k 失败原因；函数体编辑、候选变化和 COMDAT／归档组轨迹仍待补。
 - [x] N3：首轮覆盖 20k／200 members 的 J、pages、order 成本和实际执行；2k 冒烟和历史对比仅作机制证据，缺页／启动时间和 LLD 试链接成本仍待补。

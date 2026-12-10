@@ -28,6 +28,14 @@
       }
     },
     {
+      "name": "clang-bench",
+      "inherits": "clang-release",
+      "binaryDir": "${sourceDir}/build/bench",
+      "cacheVariables": {
+        "NVLD_BUILD_BENCHMARKS": "ON"
+      }
+    },
+    {
       "name": "clang-fuzz",
       "inherits": "clang-sanitize",
       "binaryDir": "${sourceDir}/build/fuzz",
@@ -49,6 +57,10 @@
     {
       "name": "clang-sanitize",
       "configurePreset": "clang-sanitize"
+    },
+    {
+      "name": "clang-bench",
+      "configurePreset": "clang-bench"
     },
     {
       "name": "clang-fuzz",
@@ -73,6 +85,13 @@
     {
       "name": "clang-sanitize",
       "configurePreset": "clang-sanitize",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "clang-bench",
+      "configurePreset": "clang-bench",
       "output": {
         "outputOnFailure": true
       }

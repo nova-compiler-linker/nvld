@@ -1,0 +1,182 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate tag and version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check tag format, ancestry and CMake version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "invalid release tag: $tag" >&2
+            exit 1
+          fi
+          version="${tag#v}"
+          project=$(sed -n 's/^project(nvld VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          if [ "$version" != "$project" ]; then
+            echo "tag $tag does not match CMake project version $project" >&2
+            exit 1
+          fi
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "release tag must point to a commit on main" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Build ${{ matrix.platform }}
+    needs: validate
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+          - os: macos-14
+            platform: macos-arm64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Build and test
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          cmake --preset clang-release -DNVLD_VERSION_SUFFIX= -DNVLD_BUILD_BENCHMARKS=OFF
+          cmake --build --preset clang-release --parallel
+          ctest --preset clang-release --output-on-failure
+          cmake --install build/release --prefix build/stage
+          build/stage/bin/nvld --capabilities
+      - name: Package
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          set -euo pipefail
+          gpg_args=()
+          if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
+            printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
+            if [ -z "${GPG_KEY_ID:-}" ]; then
+              echo "GPG_KEY_ID is required when GPG_PRIVATE_KEY is set" >&2
+              exit 1
+            fi
+            gpg_args+=(--gpg-key "$GPG_KEY_ID")
+          fi
+          python3 tools/package-release.py \
+            --stage build/stage \
+            --output dist \
+            --version "$VERSION" \
+            --tag "$GITHUB_REF_NAME" \
+            --require-clean \
+            --source-archive \
+            --source-date-epoch "$(git log -1 --format=%ct)" \
+            "${gpg_args[@]}"
+      - name: Upload release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform }}
+          path: dist
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [validate, build]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Verify checksums
+        run: |
+          set -euo pipefail
+          cd dist
+          for file in ./*.sha256; do
+            sha256sum -c "$file"
+          done
+      - name: Generate release notes
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          prev=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          if [ -n "$prev" ]; then
+            range="$prev..$GITHUB_REF_NAME"
+          else
+            range="$GITHUB_REF_NAME"
+          fi
+          {
+            echo "# NVLD $VERSION"
+            echo
+            echo "- Target: \`x86_64-unknown-linux-gnu\`"
+            echo "- Hosts: Ubuntu 24.04 x86_64, macOS 14 arm64"
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Tag: \`$GITHUB_REF_NAME\`"
+            echo
+            echo "## Changes"
+            echo
+            git log --pretty=format:'- %s (%h)' "$range"
+            echo
+            echo
+            echo "## Artifacts"
+            echo
+            echo "Each archive contains the six release binaries, documentation,"
+            echo "\`SOURCE_INFO.json\`, \`SHA256SUMS\`, and an optional GPG signature."
+            echo "Verify with \`sha256sum -c\` and \`gpg --verify\` before use."
+            echo
+            echo "## Compatibility"
+            echo
+            echo "- Output target: Linux x86-64 ELF64 static ET_EXEC."
+            echo "- Request and capability schema: 1."
+            echo "- Object ABI: \`nvc-nova-2.0-elf-v1\`; Runtime: \`nova-runtime-v1\`."
+            echo "- Windows host builds and packages are not released yet."
+            echo "- Benchmark numbers are environment-specific; see the bundled report."
+          } > release-notes.md
+          cat release-notes.md
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          args=(--verify-tag --title "NVLD $VERSION" --notes-file release-notes.md
+                --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA")
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* "${args[@]}"

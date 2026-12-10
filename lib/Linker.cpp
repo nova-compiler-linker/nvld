@@ -1,6 +1,9 @@
 #include "nvld/Linker.h"
 #include "nvld/input/Preparation.h"
 #include <new>
+#ifndef NVLD_TOOL_VERSION
+#define NVLD_TOOL_VERSION "0.1.0-dev"
+#endif
 namespace nvld {
 namespace {
 Diagnostic warning(std::string code, std::string message, Phase phase) {
@@ -461,7 +464,7 @@ Json capabilities() {
   return Json(Json::Object{
       {"schema", Json(int64_t{1})},
       {"tool", Json("nvld")},
-      {"version", Json("0.1.0-dev")},
+      {"version", Json(NVLD_TOOL_VERSION)},
       {"operations", Json(Json::Array{Json("link")})},
       {"targets", Json(Json::Array{Json(targetTriple)})},
       {"abi", Json(Json::Array{Json(novaAbi)})},

@@ -568,6 +568,8 @@ N3=1 N3_SECTIONS=20000 N3_MEMBERS=200 ./run.sh link
 
 结果：`results/<时间戳>/SUMMARY.md`、`link/link-results.json`、`middle/middle-summary.md`、`n1.json`；v2 结果包已整理为 `nova-bench-v2-results-20261210.zip`。
 
+仓库内维护的入口是 [`benchmarks/run.py`](../benchmarks/run.py)（`quick`／`all`／`link`／`n1`／`size`），构建时加 `-DNVLD_BUILD_BENCHMARKS=ON`；上面的 `nova-bench` 一键包是 2026-12-10 的冻结快照，用于在没有源码 checkout 的机器上复现同一轮结果。
+
 ### 7.3 统一 pipeline
 
 ```sh

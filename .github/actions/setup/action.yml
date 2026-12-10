@@ -1,0 +1,49 @@
+name: Setup NVLD build dependencies
+description: Install CMake, Clang, LLVM tools and LLD on Linux or macOS.
+
+inputs:
+  llvm-version:
+    description: LLVM major version to install
+    required: false
+    default: "18"
+
+runs:
+  using: composite
+  steps:
+    - name: Install Linux dependencies
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y clang cmake python3 llvm lld gnupg
+        for tool in clang clang++ llvm-ar llvm-nm ld.lld; do
+          if ! command -v "$tool" >/dev/null 2>&1; then
+            candidate=$(command -v "${tool}-${{ inputs.llvm-version }}" || true)
+            if [ -n "$candidate" ]; then
+              sudo ln -sf "$candidate" "/usr/local/bin/$tool"
+            fi
+          fi
+        done
+        cmake --version
+        clang++ --version
+        llvm-ar --version | head -1
+        ld.lld --version
+
+    - name: Install macOS dependencies
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        brew install llvm@${{ inputs.llvm-version }} lld gnupg
+        echo "$(brew --prefix llvm@${{ inputs.llvm-version }})/bin" >> "$GITHUB_PATH"
+        echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+        # Make the versioned LLVM tools available under their unversioned names.
+        brew_prefix="$(brew --prefix llvm@${{ inputs.llvm-version }})"
+        mkdir -p "$HOME/.local/bin"
+        for tool in clang clang++ llvm-ar llvm-nm; do
+          ln -sf "$brew_prefix/bin/$tool" "$HOME/.local/bin/$tool"
+        done
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        cmake --version
+        clang++ --version
+        llvm-ar --version | head -1
+        ld.lld --version

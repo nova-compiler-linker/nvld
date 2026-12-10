@@ -3,7 +3,12 @@ project(nvld VERSION 0.1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+include(GNUInstallDirs)
 option(NVLD_SANITIZE "Enable address and undefined behavior sanitizers" OFF)
+option(NVLD_BUILD_BENCHMARKS "Build benchmark helper binaries" OFF)
+set(NVLD_VERSION_SUFFIX "-dev" CACHE STRING
+    "Suffix appended to the tool version; release builds pass an empty string")
+set(NVLD_TOOL_VERSION "${PROJECT_VERSION}${NVLD_VERSION_SUFFIX}")
 find_package(Threads REQUIRED)
 add_library(nvld_support
   lib/support/Io.cpp
@@ -63,7 +68,8 @@ foreach(NVLD_ID_SOURCE IN LISTS NVLD_ID_SOURCES)
   string(APPEND NVLD_SOURCE_ID "${NVLD_SOURCE_HASH}")
 endforeach()
 string(SHA256 NVLD_BUILD_ID "${NVLD_SOURCE_ID}")
-target_compile_definitions(nvld_core PRIVATE NVLD_BUILD_ID="${NVLD_BUILD_ID}")
+target_compile_definitions(nvld_core PRIVATE NVLD_BUILD_ID="${NVLD_BUILD_ID}"
+                                           NVLD_TOOL_VERSION="${NVLD_TOOL_VERSION}")
 target_link_libraries(nvld_core PUBLIC nvld_algorithms nvld_support)
 target_compile_options(nvld_core PRIVATE -Wall -Wextra -Wconversion -Wshadow)
 
@@ -198,7 +204,7 @@ endif()
 
 add_executable(nvld cli/main.cpp)
 target_link_libraries(nvld PRIVATE nvld_core)
-install(TARGETS nvld RUNTIME DESTINATION bin)
+install(TARGETS nvld RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(BUILD_TESTING)
   add_executable(nvld-command-tests tests/driver/command.cpp)
   target_link_libraries(nvld-command-tests PRIVATE nvld_core)
@@ -220,7 +226,7 @@ endif()
 
 add_executable(nvld-profile-import cli/profile-import.cpp)
 target_link_libraries(nvld-profile-import PRIVATE nvld_core)
-install(TARGETS nvld-profile-import RUNTIME DESTINATION bin)
+install(TARGETS nvld-profile-import RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 if(BUILD_TESTING)
   add_executable(nvld-import-tests tests/algorithms/import.cpp)
@@ -230,11 +236,11 @@ endif()
 
 add_executable(nvld-sdk-inspect cli/sdk-inspect.cpp)
 target_link_libraries(nvld-sdk-inspect PRIVATE nvld_core)
-install(TARGETS nvld-sdk-inspect RUNTIME DESTINATION bin)
+install(TARGETS nvld-sdk-inspect RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 add_executable(nvld-sdk-bind cli/sdk-bind.cpp)
 target_link_libraries(nvld-sdk-bind PRIVATE nvld_core)
-install(TARGETS nvld-sdk-bind RUNTIME DESTINATION bin)
+install(TARGETS nvld-sdk-bind RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 if(BUILD_TESTING)
   add_executable(nvld-provider-tests tests/support/providers.cpp)
@@ -312,7 +318,7 @@ endif()
 
 add_executable(nvld-object-bind cli/object-bind.cpp)
 target_link_libraries(nvld-object-bind PRIVATE nvld_core)
-install(TARGETS nvld-object-bind RUNTIME DESTINATION bin)
+install(TARGETS nvld-object-bind RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(BUILD_TESTING)
   add_executable(nvld-object-bind-tests tests/nova/object-bind.cpp)
   target_link_libraries(nvld-object-bind-tests PRIVATE nvld_core)
@@ -360,10 +366,24 @@ endif()
 
 add_executable(nvld-compiler-link cli/compiler-link.cpp)
 target_link_libraries(nvld-compiler-link PRIVATE nvld_core)
-install(TARGETS nvld-compiler-link RUNTIME DESTINATION bin)
+install(TARGETS nvld-compiler-link RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(BUILD_TESTING)
   add_test(NAME driver.compiler-link COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/driver/run_compiler_link.py
     ${CMAKE_CXX_COMPILER} $<TARGET_FILE:nvld-object-bind-tests>
     $<TARGET_FILE:nvld-object-bind> $<TARGET_FILE:nvld-sdk-bind> $<TARGET_FILE:nvld-compiler-link>)
 endif()
+
+if(NVLD_BUILD_BENCHMARKS)
+  add_executable(nvld-n1-bench benchmarks/n1_bench.cpp)
+  target_link_libraries(nvld-n1-bench PRIVATE nvld_algorithms)
+  target_compile_options(nvld-n1-bench PRIVATE -Wall -Wextra -Wconversion -Wshadow)
+endif()
+
+install(FILES
+  README.md
+  docs/building.md
+  docs/releasing.md
+  docs/benchmark-report-2026-12-10.md
+  DESTINATION ${CMAKE_INSTALL_DOCDIR}
+)
