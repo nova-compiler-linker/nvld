@@ -32,7 +32,11 @@ jobs:
 
   macos:
     name: macOS / ${{ matrix.preset }}
-    runs-on: macos-14
+    # This repository is private and its current plan does not provide macOS
+    # runners.  Set the repository variable NVLD_MACOS_RUNNER to a supported
+    # label (for example macos-14) to enable the job.
+    if: vars.NVLD_MACOS_RUNNER != ''
+    runs-on: ${{ vars.NVLD_MACOS_RUNNER || 'ubuntu-24.04' }}
     strategy:
       fail-fast: false
       matrix:
@@ -116,6 +120,10 @@ jobs:
 
   windows-portability:
     name: Windows / portability probe (non-blocking)
+    # Windows is not a supported host yet.  The probe is opt-in so a known
+    # portability failure does not clutter every run; enable it with the
+    # repository variable NVLD_WINDOWS_PROBE=true when working on the port.
+    if: vars.NVLD_WINDOWS_PROBE == 'true'
     runs-on: windows-2022
     continue-on-error: true
     steps:

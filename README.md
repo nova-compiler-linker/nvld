@@ -137,7 +137,7 @@ LLD 研究路径已有 [N1 完整构建补丁、N2 保守外部闭包证书和 N
 - [x] 支持从源码构建：`docs/building.md` 记录编译器／CMake 版本、依赖、离线条件、安装布局、工具链选择和失败诊断；`clang-debug`、`clang-release`、`clang-sanitize`、`clang-fuzz` 预设可用。
 - [x] 确定版本策略：`project(nvld VERSION ...)` + `NVLD_VERSION_SUFFIX`，tag 为 `v<version>`；协议 schema、对象 ABI、Runtime、N1/N2/N3 扩展和 N2 shape/policy 版本独立记录在 `docs/releasing.md`，缓存按身份失效。
 - [x] 建立发版流程：tag 触发、tag 必须在 main、版本与 CMake 一致、构建/测试/打包/校验和/可选签名/Release notes/回滚说明均已写入 `.github/workflows/release.yml` 和 `docs/releasing.md`。
-- [x] 建立 CI/CD：Linux 三套预设 + macOS + fuzz 构建 + benchmark 冒烟 + 安装/打包冒烟 + Windows 非阻塞可移植性探针；正式三平台发行验证和 Windows 端口仍待完成。
+- [x] 建立 CI/CD：Linux 三套预设 + fuzz 构建 + benchmark 冒烟 + 安装/打包冒烟；macOS 由 `NVLD_MACOS_RUNNER` 变量启用（当前私有仓库计划不提供 macOS runner），Windows 探针由 `NVLD_WINDOWS_PROBE` 启用。正式三平台发行验证和 Windows 端口仍待完成。
 - [ ] 完成 Windows 宿主适配（文件事务、路径、信号、线程、宽整数）并实际构建、测试、打包；完成后再把 Windows 加入 release 矩阵。
 
 ### 2. 体积基线与优化

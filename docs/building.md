@@ -10,6 +10,8 @@
 | macOS 14+ arm64/x86-64 | 支持 | 结构检查 | 可生成 Linux ELF，但生成的 ELF 不能在 macOS 执行；测试会跳过执行 |
 | Windows x86-64 | 未支持 | 未支持 | 需要文件事务、路径、信号、线程和宽整数适配；不要用“能配置”冒充支持 |
 
+当前私有仓库的 CI 计划不提供 macOS runner；设置仓库变量 `NVLD_MACOS_RUNNER`（例如 `macos-14`）后才会运行 macOS 任务。默认 CI 只验证 Linux，不能据此声称 macOS 已在 CI 验证。
+
 目标 profile 固定为 `x86_64-unknown-linux-gnu`，Runtime ABI 为 `nova-runtime-v1`，对象协议为 `nvc-nova-2.0-elf-v1`。这些值不从宿主推断，也不能通过构建选项静默改写。
 
 ## 2. 依赖

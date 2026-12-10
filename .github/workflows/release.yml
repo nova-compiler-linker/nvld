@@ -50,18 +50,33 @@ jobs:
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
 
+  prepare:
+    name: Prepare build matrix
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Select available hosts
+        id: matrix
+        shell: bash
+        env:
+          MACOS_RUNNER: ${{ vars.NVLD_MACOS_RUNNER }}
+        run: |
+          set -euo pipefail
+          if [ -n "$MACOS_RUNNER" ]; then
+            matrix=$(printf '{"include":[{"os":"ubuntu-24.04","platform":"linux-x86_64"},{"os":"%s","platform":"macos-arm64"}]}' "$MACOS_RUNNER")
+          else
+            matrix='{"include":[{"os":"ubuntu-24.04","platform":"linux-x86_64"}]}'
+          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build ${{ matrix.platform }}
-    needs: validate
+    needs: [validate, prepare]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            platform: linux-x86_64
-          - os: macos-14
-            platform: macos-arm64
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -131,8 +146,13 @@ jobs:
       - name: Generate release notes
         env:
           VERSION: ${{ needs.validate.outputs.version }}
+          MACOS_RUNNER: ${{ vars.NVLD_MACOS_RUNNER }}
         run: |
           set -euo pipefail
+          hosts="Ubuntu 24.04 x86_64"
+          if [ -n "$MACOS_RUNNER" ]; then
+            hosts="$hosts, macOS ($MACOS_RUNNER)"
+          fi
           prev=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
           if [ -n "$prev" ]; then
             range="$prev..$GITHUB_REF_NAME"
@@ -143,7 +163,7 @@ jobs:
             echo "# NVLD $VERSION"
             echo
             echo "- Target: \`x86_64-unknown-linux-gnu\`"
-            echo "- Hosts: Ubuntu 24.04 x86_64, macOS 14 arm64"
+            echo "- Hosts: $hosts"
             echo "- Commit: \`$GITHUB_SHA\`"
             echo "- Tag: \`$GITHUB_REF_NAME\`"
             echo

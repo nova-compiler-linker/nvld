@@ -135,16 +135,18 @@ sha256sum -c SHA256SUMS
 `.github/workflows/ci.yml`：
 
 - Ubuntu：Debug、Release、ASan/UBSan 三套构建 + CTest；
-- macOS：Debug、Release 构建 + CTest（结构检查，跳过 Linux 执行）；
+- macOS：Debug、Release 构建 + CTest（结构检查，跳过 Linux 执行）；由仓库变量 `NVLD_MACOS_RUNNER` 指定 runner 标签，未设置时跳过；
 - fuzz 构建检查；
 - benchmark 冒烟（小规模，不比较性能）；
 - 安装/打包冒烟；
-- Windows 可移植性探针（非阻塞，当前不声明支持）。
+- Windows 可移植性探针（非阻塞，默认关闭；`NVLD_WINDOWS_PROBE=true` 时运行）。
+
+当前仓库是私有仓库，现有计划不提供 macOS runner；因此 CI 默认只跑 Linux。设置 `NVLD_MACOS_RUNNER` 后，CI 和 release 才会加入 macOS 构建。不要把“默认跳过”写成“macOS 已验证”。
 
 `.github/workflows/release.yml`：
 
 1. 校验 tag 格式、tag 版本与 CMake 版本、tag 是否在 main；
-2. Ubuntu/macOS 矩阵构建、测试、安装、打包；
+2. 动态构建矩阵：Ubuntu 默认参与；仓库变量 `NVLD_MACOS_RUNNER` 非空时加入 macOS；
 3. 生成校验和，存在 GPG secret 时签名；
 4. 上传归档和 `SOURCE_INFO.json`；
 5. 创建 GitHub Release，附源码包、归档、校验和、Release notes。
