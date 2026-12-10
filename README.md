@@ -2,7 +2,9 @@
 
 NVLD 是 Nova 工具链的静态链接器项目。目标是将独立编译的 Nova 模块、原生对象和固定 GNU SDK 链接为 Linux x86-64 静态 ELF，并在链接阶段检查跨模块 ABI。
 
-**当前状态：已实现可构建的 `nvld` 和从 schema 1 请求到静态 ELF 发布的自研链路。** 固定 GNU SDK、真实 Runtime／C++ math、NVC `--emit=exe` 的跨目标联合链接已经接通，覆盖 Nova ABI、TLS／IFUNC／EH、N1／N2／N3 和失败保留。固定源码完整 LLD 的 N1 对照已通过；LLD N2 当前为保守外部闭包证书，内部细粒度接入仍未完成；N3 为受限外部试链接路径。Linux 目标执行及正式性能验收仍待完成。
+**当前状态：已实现可构建的 `nvld` 和从 schema 1 请求到静态 ELF 发布的自研链路。** 固定 GNU SDK、真实 Runtime／C++ math、NVC `--emit=exe` 的跨目标联合链接已经接通，覆盖 Nova ABI、TLS／IFUNC／EH、N1／N2／N3 和失败保留。固定源码完整 LLD 的 N1 对照已通过；LLD N2 当前为保守外部闭包证书，内部细粒度接入仍未完成；N3 为受限外部试链接路径。
+
+Linux x86-64 实机已完成首轮执行与性能验收：20k／100k／N3 基准产物均实际执行并返回 42，NVC→LLVM 18→NVLD 的 576 例端到端测试和 11,299 例源码压测全部通过。N1 在纯布局负载上约 1.4x–1.6x，完整链接无可测收益；N2 在 20k／200 members 上 fast-hit 比 cold 快 3.6x，100k 仍受证书 JSON 序列化上限阻断；N3 用 hot-first seed 把启动目标 J 从 873 降到 2，但仍是离线／build-time 机制。详细数据、口径和未完成项见 [Benchmark 汇总](docs/benchmark-report-2026-12-10.md)。
 
 ## 目标
 
@@ -21,7 +23,7 @@ NVLD 是 Nova 工具链的静态链接器项目。目标是将独立编译的 No
 | N2 解析决策证书 | 验证正向、负向查询和候选选择条件后复用解析结果 | 减少编辑后重复解析，同时正确响应提供者变化 |
 | N3 启动联合排序 | 保持 RX／R 权限分离，联合优化阶段触页预算 | 协调启动代码和只读数据的布局 |
 
-近三年工作来源、A→B 推导、与已有方案的差异和验收标准见[研究设计](docs/research.md)。算法收益留待完整实现后的双系统实验确认。
+近三年工作来源、A→B 推导、与已有方案的差异和验收标准见[研究设计](docs/research.md)。首轮 Linux 实机结果：N1 纯布局扫描约 1.4x–1.6x（逐字节一致），N2 20k／200 members fast-hit 约为 cold 的 3.6x，N3 启动目标 J 从 873 降到 2；三项都不宣称整条链接加速，N2 的 100k 证书和 N3 的大规模 profile 仍需继续处理。完整数据见 [Benchmark 汇总](docs/benchmark-report-2026-12-10.md)。
 
 ## 文档入口
 
@@ -34,6 +36,7 @@ NVLD 是 Nova 工具链的静态链接器项目。目标是将独立编译的 No
 | [编码规格](docs/architecture/04-implementation-plan.md) | 文件职责、构建结构、约 25k 核心代码预算和实施顺序 |
 | [工程契约](docs/engineering-contract.md) | 机器协议、对象记录、完整工具链交付要求 |
 | [LLD 参考记录](docs/architecture/lld-reference.md) | 固定源码快照、借鉴点和架构取舍 |
+| [Benchmark 汇总](docs/benchmark-report-2026-12-10.md) | NVC／NVLD 首轮 Linux 实机数据、口径、结论矩阵和未完成边界 |
 | [协作规则](AGENTS.md) | 后续实现必须遵守的边界和验证要求 |
 
 架构图：[预览](docs/architecture/pipeline.png) · [可编辑 draw.io 文件](docs/architecture/pipeline.drawio)。历史讨论稿保存在 [docs/archive/](docs/archive/)，不作为当前实现依据。
@@ -51,7 +54,7 @@ tools/                        探针与交接工具
 
 模块状态和检查范围见 [实现记录](docs/implementation-status.md)。
 
-当前 NVLD 自有源码共 22,327 行，其中核心 15,994 行，测试 4,367 行，工具 896 行，LLD 适配 1,070 行；按含注释／空行的物理源码行统计。NVC 本轮联调另净增 887 行，单独计数。构建与计数口径见 [检查记录](docs/evidence/implementation-checks-2026-11-17.json)。
+当前 NVLD 自有源码共 22,504 行（截至 2026-12-10），其中核心 16,171 行，测试 4,367 行，工具 896 行，LLD 适配 1,070 行；按含注释／空行的物理源码行统计。NVC 联调在 2026-11-17 记录中另净增 887 行，单独计数。上一轮构建与计数口径见 [检查记录](docs/evidence/implementation-checks-2026-11-17.json)；本轮新增的缓存与布局改动见 [Benchmark 汇总](docs/benchmark-report-2026-12-10.md)。
 
 ## 构建已实现模块
 
@@ -91,7 +94,7 @@ build/debug/nvld --request /absolute/path/link.json \
 
 NVC 的实际源码、共享 math 接口、持久对象目录与 N2 命中检查见 [真实工具链联合检查](docs/nvc-toolchain.md)。
 
-优化配置放在请求的 `extensions.nvc-2.0-static-link.optimizations`。N1 比较自己的顺序基线；N2 验证有序归档、强弱／COMMON、COMDAT、归档组和 TLS 规范化的当前读取；TLS 改写对象额外绑定控制字节，未覆盖或资源不足时明确走完整解析；N3 需要绑定当前对象摘要的 profile。当前没有真实性能收益结论。
+优化配置放在请求的 `extensions.nvc-2.0-static-link.optimizations`。N1 比较自己的顺序基线；N2 验证有序归档、强弱／COMMON、COMDAT、归档组和 TLS 规范化的当前读取；TLS 改写对象额外绑定控制字节，未覆盖或资源不足时明确走完整解析；N3 需要绑定当前对象摘要的 profile。首轮 Linux 实机结果见 [Benchmark 汇总](docs/benchmark-report-2026-12-10.md)：N1 只在纯布局负载上有可测收益，N2 在 20k／200 members 上命中路径有效但 100k 仍失败，N3 改善启动布局但属于离线机制；三项都不构成“整条链接加速”结论。
 
 ## 运行已有探针
 
@@ -121,7 +124,7 @@ LLD 研究路径已有 [N1 完整构建补丁、N2 保守外部闭包证书和 N
 
 ## TODO：发行、体积与 benchmark
 
-以下三项是必须交付的后续工作；本轮继续完成链接功能，不提前把计划标为已支持。
+以下三项是必须交付的后续工作。首轮 Linux 实机 benchmark 已于 2026-12-10 完成（见 [Benchmark 汇总](docs/benchmark-report-2026-12-10.md)）；勾选项只表示“首轮已覆盖”，未完成的矩阵、真实应用和 CI 门禁仍保留，不能把首轮结果当成最终验收。
 
 ### 1. 三平台发行与源码构建
 
@@ -141,10 +144,10 @@ LLD 研究路径已有 [N1 完整构建补丁、N2 保守外部闭包证书和 N
 
 ### 3. Benchmark 套件与研究验收
 
-- [ ] 建立固定版本和摘要的真实 Linux x86-64 工作负载、SDK／Runtime、编辑轨迹和启动 profile；合成用例用于解释机制，真实程序用于系统结论。
-- [ ] 记录机器、OS、工具链、编译选项、线程数、输入规模、CPU／缓存条件、重复次数、原始样本与统计方法；先核对运行结果，再计时。
-- [ ] 比较 NVLD、同提交原版 LLD 和改造版 LLD，分别统计完整链接／重复链接耗时、阶段时间、CPU、峰值 RSS、I/O 和产物体积。
-- [ ] N1：自己的 off／on／auto 基线、不同节数／块长／对齐／线程数，报告实际扫描覆盖和回退，检查产物字节一致。
-- [ ] N2：函数体编辑、定义／候选／COMDAT／归档组等变化，拆分 shape、验证、回放和完整解析成本，记录命中／失效原因、实际跳过决定数及证书大小。
-- [ ] N3：默认、代码／数据独立排序、联合排序及外部种子，用实际启动行为核对触页代理、缺页、启动时间与增长；LLD 试链接成本必须计入。
-- [ ] 做三项独立及组合消融、重复运行与失败重试检查；性能门禁及结果归档接入后续 CI/CD。当前没有正式 benchmark 或真实性能结论。
+- [x] 首轮已建立固定版本和摘要的 Linux x86-64 合成负载（20k／100k／N3）、真实 NVC e2e 576 例和源码压测 11,299 例；真实应用、编辑轨迹和启动 profile 仍待补。
+- [x] 首轮已记录机器、OS、工具链、编译选项、线程数、输入规模、重复次数和原始样本；v2 主机 load average 50–60，最终对外数字仍需空载复测。
+- [ ] 比较 NVLD、同提交原版 LLD 和改造版 LLD 的完整阶段时间、CPU、峰值 RSS、I/O 和产物体积；当前只有 LLD 端到端参考，不是公平加速比。
+- [x] N1：首轮覆盖 off／on／auto、20k／100k、线程数和产物字节一致；不同块长／对齐和回退矩阵仍待补。
+- [x] N2：首轮覆盖 20k cold／fast-hit、证书 22.1 MB、sidecar 19 KB、checked-reads 和 100k 失败原因；函数体编辑、候选变化和 COMDAT／归档组轨迹仍待补。
+- [x] N3：首轮覆盖 20k／200 members 的 J、pages、order 成本和实际执行；2k 冒烟和历史对比仅作机制证据，缺页／启动时间和 LLD 试链接成本仍待补。
+- [ ] 做三项独立及组合消融、重复运行与失败重试检查；性能门禁及结果归档接入后续 CI/CD。首轮结果是机制与工程量级证据，不是最终性能验收。

@@ -61,13 +61,17 @@
 | 共享 Runtime C 声明的 SDK 实体生成 | 完成 | C++17 decltype 反射、bool／String SysV 展开、实际归档强函数集合复核、JCS 摘要与 SDK 接收；真实 Runtime 头反射 34 项 |
 | GNU 无名 section-symbol COMDAT 签名 | 完成 | GCC libstdc++ `.stapsdt.base` 真实成员、无名已定义 STT_SECTION 与零符号拒绝；真实 Runtime／C++／glibc 完整闭包交叉写出通过，策略升为 v4 |
 | 内存证书结构校验与 JSON 直接比较 | 完成 | 保留重复键／UTF-8／数值／深度／字节／节点预算；避免证书二次编码再解码，相关 11 组检查及真实 Runtime N2 命中通过 |
-| 真实 GNU／Runtime／C++ math 可复现闭包 | 交叉生成检查通过 | 编译真实 Runtime、六个 math 实体及调用方，N1 off 字节相同、N2 命中、N3 正式布局与 ABI 拒绝保留；Linux 执行仍待环境 |
+| 真实 GNU／Runtime／C++ math 可复现闭包 | 交叉生成检查通过 | 编译真实 Runtime、六个 math 实体及调用方，N1 off 字节相同、N2 命中、N3 正式布局与 ABI 拒绝保留；该轮未执行 Linux，后续 2026-12-10 首轮 benchmark 已在 Linux 执行同类产物 |
 | 失败会话 trace 与提交前诊断 | 完成 | ABI 失败落盘原阶段／退出码／缓存状态／诊断，旧主产物保留；路径安全检查未完成时不写辅助文件，原失败码不被辅助错误覆盖 |
 | 编译器语义声明到严格 ABI 帧 | 完成 | 显式 declarations 模式计算实体／契约与 base／slot 引用摘要；完整 schema／已有摘要拒绝保持，生成 ELF 与严格记录输入字节相同 |
 | 共享 Runtime 接口核对编译器调用 | 完成 | 验证当前归档摘要与 Runtime 物理签名；歧义／缺失／冲突拒绝，严格 needs／uses 绑定 |
 | 编译器显式链接与发布前路径检查 | 完成 | schema 1 组装、对象角色、SDK 完整快照及 CRT／归档硬链接保护；复用同一链接会话 |
-| 真实 NVC 多模块、uni 与 C++ math 联合 | 交叉生成检查通过 | NVC 按模块生成真实记录，LLVM 18 目标文件，实际 Runtime／GNU SDK；10 个优化前后产物、稳定对象与源码驱动 N2 命中、当前 ABI 拒绝保留；Linux 未执行 |
+| 真实 NVC 多模块、uni 与 C++ math 联合 | 交叉生成检查通过 | NVC 按模块生成真实记录，LLVM 18 目标文件，实际 Runtime／GNU SDK；10 个优化前后产物、稳定对象与源码驱动 N2 命中、当前 ABI 拒绝保留；该轮未执行 Linux，后续 NVC e2e 576 例已实际执行 |
+| Linux x86-64 实机执行与首轮 benchmark | 完成（首轮） | 20k／100k／N3 基准产物实际执行并返回 42；N1 纯布局 1.38x–1.61x，完整链接无可测收益；N2 20k fast-hit 3.6x，100k 证书 absent；N3 J 873→2、pages 32→2；见 [Benchmark 汇总](benchmark-report-2026-12-10.md) |
+| N2 fast sidecar 与证书回放 | 完成（20k 验证） | 完整证书 22.1 MB + `current.fast` 约 19 KB；命中 checked-reads 82,517→0；缺失／损坏／摘要不一致回退完整证书；100k 仍受 JSON 节点上限阻断 |
+| N3 hot-first seed 与大 map | 完成（20k 验证） | 确定性 seed，J 873→2、code 14→1、readonly 18→1；order 约 417.9 ms；map 35.5 MB 落盘；N3 是离线／build-time 机制，不是在线链接加速 |
+| NVC → LLVM 18 → NVLD 端到端执行 | 通过（外部 NVC） | 默认 192 例、扩展 576 例实际执行 0 失败；官方联调 10 个 ELF（modules/math/async/input/trap × plain/optimized）通过；源码压测 11,299 例 0 失败 |
 
-固定 GNU／真实 Runtime／NVC 工具链已完成跨目标链接检查；Linux 目标执行、正式 benchmark 和体积验收仍待环境及后续工作。LLD N2 外部证书不代表内部细粒度补丁已完成；LLD N3 外部路径仍有限制。以上不构成运行或性能结论。
+固定 GNU／真实 Runtime／NVC 工具链已完成 Linux x86-64 首轮执行与性能测量：基准产物、NVC e2e 和官方联调均在目标机实际执行。首轮结果不是最终性能验收：N2 的 100k 证书、N3 的大规模 profile、真实应用／编辑轨迹、阶段时间、RSS／I/O 和体积基线仍需继续。LLD N2 外部证书不代表内部细粒度补丁已完成；LLD N3 外部路径仍有限制。
 
-最新构建与源码统计见 [2026-11-17 检查记录](evidence/implementation-checks-2026-11-17.json)；[首轮记录](evidence/implementation-checks-2026-11-16.json) 保留历史范围。源码行数包含空行和注释，核心、测试、工具、适配分别计数，不能把总数视为核心代码量。
+最新构建与源码统计见 [2026-11-17 检查记录](evidence/implementation-checks-2026-11-17.json)；[首轮记录](evidence/implementation-checks-2026-11-16.json) 保留历史范围。2026-12-10 的首轮 Linux 数据、口径和失败证据见 [Benchmark 汇总](benchmark-report-2026-12-10.md)。源码行数包含空行和注释，核心、测试、工具、适配分别计数，不能把总数视为核心代码量。
