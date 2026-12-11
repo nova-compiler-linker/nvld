@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "scope": "cross-host execution smoke test; not a benchmark or performance claim",
+  "date": "2026-12-11",
+  "host": {
+    "platform": "macOS arm64",
+    "qemu": "QEMU emulator version 11.1.4"
+  },
+  "guest": {
+    "kernel": "Alpine v3.22 vmlinuz-virt",
+    "kernel_sha256": "8ce908a8cb28d55adcacacf8a16609fa400e07a8826f0084ae5b13b8cb91b9ab",
+    "busybox": "static x86_64 busybox 1.35.0",
+    "busybox_sha256": "6e123e7f3202a8c1e9b1f94d8941580a25135382b99e8d3e34fb858bba311348"
+  },
+  "program": {
+    "path": "build/bench-test/link/program-baseline",
+    "sha256": "922571bca047f94729cf21b1d3c74a2339c3cfe3b6cc29d23147f10498bab59a",
+    "generated-by": "NVLD link benchmark fixture"
+  },
+  "result": {
+    "expected_exit": 42,
+    "observed_marker": "QEMU-LINUX: exit=42",
+    "ok": true,
+    "elapsed_s": 6.64
+  },
+  "tool": "tools/qemu-smoke.py",
+  "notes": [
+    "The initramfs contains only busybox, the target ELF and an init script.",
+    "The target is a static Linux x86-64 ELF produced by NVLD.",
+    "Linux timing and performance must still be measured on a real Linux host."
+  ]
+}

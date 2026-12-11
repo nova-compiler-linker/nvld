@@ -71,6 +71,7 @@
 | N2 fast sidecar 与证书回放 | 完成（20k 验证） | 完整证书 22.1 MB + `current.fast` 约 19 KB；命中 checked-reads 82,517→0；缺失／损坏／摘要不一致回退完整证书；100k 仍受 JSON 节点上限阻断 |
 | N3 hot-first seed 与大 map | 完成（20k 验证） | 确定性 seed，J 873→2、code 14→1、readonly 18→1；order 约 417.9 ms；map 35.5 MB 落盘；N3 是离线／build-time 机制，不是在线链接加速 |
 | NVC → LLVM 18 → NVLD 端到端执行 | 通过（外部 NVC） | 默认 192 例、扩展 576 例实际执行 0 失败；官方联调 10 个 ELF（modules/math/async/input/trap × plain/optimized）通过；源码压测 11,299 例 0 失败 |
+| QEMU 交叉执行烟测 | 通过（2026-12-11） | macOS arm64 上用 qemu-system-x86_64 + Alpine virt kernel/static busybox 启动 NVLD 生成的静态 ELF，输出 `QEMU-LINUX: exit=42`；证据见 [qemu-smoke-2026-12-11.json](evidence/qemu-smoke-2026-12-11.json)；不是性能数据 |
 | 发行、CI 与 benchmark 基础设施 | 完成（基础设施） | `GNUInstallDirs` 安装布局、确定性 `package-release.py`、`SOURCE_INFO`/校验和/可选签名、CI 与 tag 发布工作流、`benchmarks/run.py` 与 `size.py`；Windows 端口、实际三平台发行和体积数据仍待 |
 
 固定 GNU／真实 Runtime／NVC 工具链已完成 Linux x86-64 首轮执行与性能测量：基准产物、NVC e2e 和官方联调均在目标机实际执行。首轮结果不是最终性能验收：N2 的 100k 证书、N3 的大规模 profile、真实应用／编辑轨迹、阶段时间、RSS／I/O 和体积基线仍需继续。LLD N2 外部证书不代表内部细粒度补丁已完成；LLD N3 外部路径仍有限制。

@@ -134,7 +134,7 @@ LLD 研究路径已有 [N1 完整构建补丁、N2 保守外部闭包证书和 N
 - **链接器核心**：ELF64／归档读取、符号解析、COMDAT／COMMON／归档组、TLS／IFUNC／EH、AMD64 重定位、节布局、ELF 写出、原子发布和失败保留。
 - **Nova 工具链接入**：`nvc --emit=exe`、`nvld-object-bind`、`nvld-compiler-link`、真实 Runtime／GNU SDK／C++ math；Nova ABI、冻结类布局、入口和 Runtime 契约校验。
 - **N1／N2／N3**：三项机制均有 NVLD 实现、独立开关和首轮 Linux 数据；N1 纯布局约 1.4x–1.6x，N2 20k/200 fast-hit 约 3.6x，N3 启动目标 J 873→2。详见 [Benchmark 汇总](docs/benchmark-report-2026-12-10.md)。
-- **正确性**：本机 CTest 45/45；NVC→LLVM 18→NVLD 576/576 例实际执行；11,299 例源码压测 0 失败；官方联调 10 个真实 ELF 通过。
+- **正确性**：本机 CTest 45/45；NVC→LLVM 18→NVLD 576/576 例实际执行；11,299 例源码压测 0 失败；官方联调 10 个真实 ELF 通过；macOS 上通过 QEMU 启动 NVLD 生成的静态 ELF 并返回 42，证据见 [QEMU 烟测](docs/evidence/qemu-smoke-2026-12-11.json)。
 - **构建与发行**：`GNUInstallDirs` 安装布局、`clang-debug`／`clang-release`／`clang-sanitize`／`clang-fuzz`／`clang-bench` 预设、`tools/package-release.py` 确定性归档、`SOURCE_INFO.json`、`SHA256SUMS`、可选 GPG 签名和源码包。
 - **CI/CD**：Linux Debug／Release／ASan+UBSan、fuzz 构建、benchmark 冒烟 + gate、安装/打包冒烟；macOS 通过 `NVLD_MACOS_RUNNER` 启用，Windows 探针通过 `NVLD_WINDOWS_PROBE` 启用。
 - **Benchmark**：`benchmarks/run.py`、`link.py`、`n1_bench.cpp`、`size.py`、`lld_n1.py`、`gate.py`，以及首轮 Linux 原始数据和报告。
