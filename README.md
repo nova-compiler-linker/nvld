@@ -160,3 +160,7 @@ LLD 研究路径已有 [N1 完整构建补丁、N2 保守外部闭包证书和 N
 - NVLD／原版 LLD／改造版 LLD 的全阶段时间、CPU、峰值 RSS、I/O 和产物体积对比；`benchmarks/lld_n1.py` 已覆盖 N1 适配路径。
 - Release／strip／独立调试文件的体积基线数据；`benchmarks/size.py` 已提供采集工具。
 - Windows 宿主移植和正式三平台发行验证。
+
+## 许可证
+
+项目原创代码与文档采用 [Apache License 2.0](LICENSE)，归属与第三方材料说明见 [NOTICE](NOTICE)。LLVM／LLD 参考源码保留其原始许可证，生产 `nvld` 不链接 LLVM／LLD 库。

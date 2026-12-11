@@ -1,0 +1,14 @@
+NVLD — The Nova linker
+Copyright 2026 NVLD contributors.
+
+Original project code and documentation are made available under the
+Apache License, Version 2.0 (see LICENSE).
+
+LLD and LLVM source snapshots are referenced for architecture study and
+adapter experiments and retain their own licenses. NVLD does not link LLVM or
+LLD libraries into the production linker. The fixed LLVM commit and source
+manifest are documented in docs/architecture/; third-party material remains
+under its original terms.
+
+Use of the Nova name or logo does not imply endorsement. This notice does not
+modify the Apache License or grant additional trademark rights.
