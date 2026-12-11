@@ -144,7 +144,21 @@ cmake --preset clang-release \
 | `project(nvld VERSION ...)` 与 tag 不一致 | 版本未提升 | 先更新 CMake、文档和 changelog，再打 tag |
 | `nvld --capabilities` 版本仍是 `-dev` | 发布构建未清空后缀 | 传 `-DNVLD_VERSION_SUFFIX=` |
 
-## 8. 相关文档
+## 8. QEMU 交叉执行（macOS）
+
+在 macOS 上可以生成 Linux ELF，但不能直接执行。需要验证产物确实能在 Linux 上运行时，可用 QEMU 启动一个最小 initramfs：
+
+```sh
+python3 tools/qemu-smoke.py \
+  --kernel /path/to/vmlinuz-virt \
+  --busybox /path/to/static-busybox \
+  --program build/program \
+  --expected-exit 42
+```
+
+工具会把静态 busybox、目标 ELF 和 `/init` 打包成 initramfs，启动 `qemu-system-x86_64 -nographic`，检查输出中的 `QEMU-LINUX: exit=42`。这只验证跨宿主执行，不是性能测量；性能数据应在真实 Linux x86-64 上采集。内核和 busybox 由调用方提供，工具不联网下载。
+
+## 9. 相关文档
 
 - [发布与版本策略](releasing.md)
 - [Benchmark 基础设施](../benchmarks/README.md)

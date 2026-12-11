@@ -57,7 +57,7 @@ tools/                        探针、交接与发行打包工具
 
 模块状态和检查范围见 [实现记录](docs/implementation-status.md)。
 
-当前 NVLD 自有源码共 24,481 行（截至 2026-12-10），其中核心 16,174 行，测试 4,367 行，工具 1,213 行，benchmark 1,657 行，LLD 适配 1,070 行；按含注释／空行的物理源码行统计。NVC 联调在 2026-11-17 记录中另净增 887 行，单独计数。上一轮构建与计数口径见 [检查记录](docs/evidence/implementation-checks-2026-11-17.json)；本轮新增的缓存、布局、发行与 benchmark 基础设施见 [Benchmark 汇总](docs/benchmark-report-2026-12-10.md)。
+当前 NVLD 自有源码共 24,627 行（截至 2026-12-11），其中核心 16,174 行，测试 4,367 行，工具 1,359 行，benchmark 1,657 行，LLD 适配 1,070 行；按含注释／空行的物理源码行统计。NVC 联调在 2026-11-17 记录中另净增 887 行，单独计数。上一轮构建与计数口径见 [检查记录](docs/evidence/implementation-checks-2026-11-17.json)；本轮新增的缓存、布局、发行与 benchmark 基础设施见 [Benchmark 汇总](docs/benchmark-report-2026-12-10.md)。
 
 ## 构建已实现模块
 
