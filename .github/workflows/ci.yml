@@ -104,10 +104,11 @@ jobs:
       - name: Install and package
         run: |
           cmake --install build/release --prefix build/stage
+          version=$(build/stage/bin/nvld --capabilities | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
           python3 tools/package-release.py \
             --stage build/stage \
             --output dist \
-            --version 0.1.0-dev \
+            --version "$version" \
             --require-clean
           ls -l dist
           (cd dist && sha256sum -c ./*.sha256)
