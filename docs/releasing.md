@@ -7,13 +7,13 @@
 工具版本来自 `CMakeLists.txt` 的 `project(nvld VERSION ...)`：
 
 ```cmake
-project(nvld VERSION 0.1.1 LANGUAGES CXX)
+project(nvld VERSION 0.1.2 LANGUAGES CXX)
 set(NVLD_VERSION_SUFFIX "-dev" CACHE STRING ...)
 ```
 
-- 开发构建默认 `NVLD_VERSION_SUFFIX=-dev`，`nvld --capabilities` 报告 `0.1.1-dev`。
-- 发布构建必须传 `-DNVLD_VERSION_SUFFIX=`，报告精确版本（例如 `0.1.1`）。
-- Git tag 使用 `v<version>`，例如 `v0.1.1`、`v0.2.0-rc.1`。
+- 开发构建默认 `NVLD_VERSION_SUFFIX=-dev`，`nvld --capabilities` 报告 `0.1.2-dev`。
+- 发布构建必须传 `-DNVLD_VERSION_SUFFIX=`，报告精确版本（例如 `0.1.2`）。
+- Git tag 使用 `v<version>`，例如 `v0.1.2`、`v0.2.0-rc.1`。
 - tag 去掉 `v` 后必须与二进制版本完全一致；发布工作流会拒绝不一致。
 
 版本语义：
@@ -83,8 +83,8 @@ cmake --install build/release --prefix build/stage
 python3 tools/package-release.py \
   --stage build/stage \
   --output dist \
-  --version 0.1.1 \
-  --tag v0.1.1 \
+  --version 0.1.2 \
+  --tag v0.1.2 \
   --require-clean \
   --source-archive
 ```

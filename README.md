@@ -10,8 +10,8 @@
 <p align="center">静态 Linux x86-64 ELF 链接器，在链接期校验 Nova ABI、SDK 与 Runtime。</p>
 
 <p align="center">
-  <a href="https://github.com/nova-compiler-linker/nvld/actions/workflows/ci.yml"><img src="https://github.com/nova-compiler-linker/nvld/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/nova-compiler-linker/nvld/releases"><img src="https://img.shields.io/github/v/release/nova-compiler-linker/nvld?display_name=tag" alt="Release"></a>
+  <a href="https://github.com/nova-compiler-linker/nvld/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/workflow-GitHub%20Actions-2088FF" alt="GitHub Actions"></a>
+  <a href="https://github.com/nova-compiler-linker/nvld/releases"><img src="https://img.shields.io/badge/release-v0.1.2-blue" alt="Release v0.1.2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License"></a>
   <img src="https://img.shields.io/badge/C%2B%2B-17-blue" alt="C++17">
 </p>
@@ -45,7 +45,7 @@ ctest --preset clang-release
 
 ## 状态
 
-目标为 Linux x86-64 / ELF64，当前 `v0.1.1`。Windows、PE/Mach-O、动态链接/PIE/LTO、LLD 细粒度 N2 与完整 N3 实验是明确非目标。
+目标为 Linux x86-64 / ELF64，当前 `v0.1.2`。Windows、PE/Mach-O、动态链接/PIE/LTO、LLD 细粒度 N2 与完整 N3 实验是明确非目标。
 
 ## 许可证
 
