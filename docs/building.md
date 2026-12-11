@@ -83,6 +83,7 @@ cmake --install build/release --prefix /opt/nvld
     building.md
     releasing.md
     benchmark-report-2026-12-10.md
+    assets/brand/png/           README 使用的 Nova 标识
 ```
 
 `DESTDIR` 仍可用于打包：

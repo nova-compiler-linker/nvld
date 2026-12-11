@@ -387,3 +387,4 @@ install(FILES
   docs/benchmark-report-2026-12-10.md
   DESTINATION ${CMAKE_INSTALL_DOCDIR}
 )
+install(DIRECTORY assets/brand DESTINATION ${CMAKE_INSTALL_DOCDIR}/assets)

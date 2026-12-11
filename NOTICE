@@ -1,8 +1,10 @@
 NVLD — The Nova linker
 Copyright 2026 NVLD contributors.
 
-Original project code and documentation are made available under the
-Apache License, Version 2.0 (see LICENSE).
+Original project code, documentation and the Nova brand assets in
+assets/brand are made available under the Apache License, Version 2.0
+(see LICENSE). The brand assets are shared with the NVC/NVP repositories;
+use of the Nova name or logo does not imply endorsement.
 
 LLD and LLVM source snapshots are referenced for architecture study and
 adapter experiments and retain their own licenses. NVLD does not link LLVM or
