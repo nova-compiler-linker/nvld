@@ -55,14 +55,14 @@ def build_initramfs(root: Path, busybox: Path, program: Path, expected: int) -> 
     init.chmod(0o755)
     archive = root.parent / "initramfs.cpio.gz"
     listing = subprocess.run(
-        ["find", ".", "-print"], cwd=root, text=True, capture_output=True, check=True
+        ["find", ".", "-print"], cwd=root, capture_output=True, check=True
     ).stdout
     cpio = subprocess.run(
         ["cpio", "-o", "-H", "newc"], cwd=root, input=listing,
-        text=True, capture_output=True, check=True
+        capture_output=True, check=True
     )
     with gzip.open(archive, "wb", compresslevel=9) as output:
-        output.write(cpio.stdout.encode())
+        output.write(cpio.stdout)
     return archive
 
 
