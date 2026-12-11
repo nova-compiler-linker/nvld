@@ -35,7 +35,7 @@ nvld --request link.json
 nvc --emit=exe --target x86_64-unknown-linux-gnu --sdk sdk/nova-sdk.json --link-inputs math.build.json -o build/bench app.nova helper.nova
 ```
 
-这是待实现的驱动接口。`--link-inputs` 可省略；指定时读一个 schema 1 JSON 对象，包含 `bindings` 和 `inputs` 两个数组。前者是编译所需的包／模块接口绑定，后者是按序给出的 `{path,kind,digest,role}` 目标输入。路径相对清单目录，`nvc` 转换成实际请求的绝对路径。C++ 包可先用仓库内脚本或 CMake 生成包装对象与清单。`nvc` 每次对一组应用模块执行语义分析，分别选择 primary 模块生成各自的对象，并把应用对象、显式依赖和 SDK 写入请求。
+这是 nvc 驱动与包管理器的交接接口。当前 nvp 通过显式 `--nvc`／`--backend`／`--nvld` 工具和 build/link 参数生成对象、ABI declarations 与最终请求；下面的 `--link-inputs` JSON 是早期草案，保留用于说明输入角色，不是当前 CLI 的唯一入口。`--link-inputs` 可省略；指定时读一个 schema 1 JSON 对象，包含 `bindings` 和 `inputs` 两个数组。前者是编译所需的包／模块接口绑定，后者是按序给出的 `{path,kind,digest,role}` 目标输入。路径相对清单目录，`nvc` 转换成实际请求的绝对路径。C++ 包可先用仓库内脚本或 CMake 生成包装对象与清单。`nvc` 每次对一组应用模块执行语义分析，分别选择 primary 模块生成各自的对象，并把应用对象、显式依赖和 SDK 写入请求。
 
 `nvld` 在独立仓库构建和验收。`nvc` 发行版配对发布兼容的 `nvld`，默认通过工具链安装目录定位，构建与测试可配置绝对路径。驱动在请求前核对所需协议与 ABI 能力。LLVM IR 路径服务编译阶段，`--emit=obj` 交付带记录的对象，`--emit=exe` 继续发起链接。跨仓库集成只依赖可执行程序和机器协议。
 

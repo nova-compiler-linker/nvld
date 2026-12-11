@@ -21,4 +21,4 @@ python3 tools/check-nvc-toolchain.py \
 
 本机记录见 [2026-11-17 联合检查](evidence/nvc-toolchain-checks-2026-11-17.json)。宿主为 macOS arm64，Linux ELF **未执行**。工具在 Linux x86-64 会实际执行并检查状态／stdout／trap 诊断；其他宿主可用显式 `--runner` 参数数组前缀。当前证据只有结构、链接机制和失败保留结论，不构成目标行为或性能结论。输入程序的期望状态记录不等于已观察状态。
 
-这不实现包获取／版本解算、三平台发行、CI/CD、正式 benchmark 或体积优化。这些后续工作继续按 README TODO 推进。
+这不实现包获取／版本解算、三平台发行、CI/CD、正式 benchmark 或体积优化；当前交付状态、发行流程和 benchmark 基础设施见 [README](../README.md)、[发布说明](releasing.md) 和 [Benchmark 汇总](benchmark-report-2026-12-10.md)。
