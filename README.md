@@ -45,7 +45,7 @@ ctest --preset clang-release
 
 ## 状态
 
-目标为 Linux x86-64 / ELF64，当前 `v0.1.0`。Windows、PE/Mach-O、动态链接/PIE/LTO、LLD 细粒度 N2 与完整 N3 实验是明确非目标。
+目标为 Linux x86-64 / ELF64，当前 `v0.1.1`。Windows、PE/Mach-O、动态链接/PIE/LTO、LLD 细粒度 N2 与完整 N3 实验是明确非目标。
 
 ## 许可证
 
