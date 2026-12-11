@@ -249,16 +249,14 @@ stdout 只输出一个 JSON 对象，字段为 `schema`、`request-id`、`status
 
 实施顺序为 ELF reader、符号解析、段布局、最小重定位和写出 → SDK 归档与 GNU CRT 所需能力 → 真实 Nova Runtime 和 C++ `math` → Nova 跨模块契约 → `nvc --emit=exe` 接入。并行的 NVC 前置工作是修复模块身份和生成对象记录。LLD／GNU ld 用于结构与行为对照，正式程序必须由 `nvld` 自己写出。现场 benchmark 沿用 NVC 的正确性参考和规模参数，增加链接耗时及真实目标运行数据。
 
-## 10. 工作区核查结果
+## 10. 核查与当前状态
 
-- 以现有 `nvc` / LLVM 18 后端生成了 24 个源码用例在两个后端优化级下的共 48 个 ELF 目标。观察到 `R_X86_64_32`、`32S`、`64`、`PC32`、`PLT32`、`REX_GOTPCRELX`，以及 `.eh_frame` 和具合并标记的只读节。这个集合可作为 Nova 对象回归下限。C++ Runtime、CRT 和 libc 的输入另需在真实目标 SDK 上探测。
-- 用本机 LLD 18、由 Nova 源码生成的 `basic.o`、最小 `_start` 和四个 Runtime 测试 stub 生成了静态 ELF。ELF 头和程序头检查通过。当前宿主为 macOS arm64，尚未取得 Linux GNU sysroot 与目标运行器，生产 Runtime 的纯静态链接和目标执行待验。
-- 用 Clang 18 交叉生成 C++ 与 C ELF 对象。C++ 样例实测包含 COMDAT、`.init_array`、`.eh_frame`、`.tdata`／`.tbss` 与 `R_X86_64_TPOFF32`，C 样例包含 ELF IFUNC，`llvm-ar` 归档索引能找到两类对象提供的符号。固定 GNU SDK 的实际闭包清单仍需在 Linux 生成。
-- 对归档工作队列做了强符号模型测试。一个显式双归档环和 10,000 个固定种子的随机输入，其成员抽取顺序及未满足符号集合与朴素扫描一致。弱符号、COMMON、COMDAT 和真实 ELF 输入由 §9 的实现验收覆盖。
-- 用独立编译的 C 对照复现了跨对象布局问题。基准与修改后的提供者都导出同一个 `get_point`，调用方的代码只有对该函数的重定位，`Point.x` 偏移已经固定。两组 Linux x86-64 静态 ELF 都由 LLD 18 成功输出。同构的 macOS 对照运行分别返回 42 和 7，证实移动字段可以静默改变结果。这组对照验证了 ABI 检查的动机。Nova 版三组验收用例见 §6。
-- 当前 `nvc` 可产出 LLVM IR 加 lowering JSON 清单，后端可产出标准 `.o`。清单保留了部分符号和布局信息，其摘要绑定 IR。对象级记录、完整调用契约和原生接口导入须补齐。
-- 当前独立编译还需补 primary 模块选择和外部接口。实际探针中，`libsample.nova` 独立编译导出 `_NV4main9libsample6answer_vE`，与 `appsample.nova` 一起编译却导出 `_NV4main9appsample6answer_vE`。检查到 AST emitter 将声明模块暂设为 `ModuleId{1}`，需要用声明实际归属完成回填。以同一库分别从独立构建和应用依赖构建得到相同符号作为修复门槛。
-- 仓库自带的 `eqroot.nova` 也复现了这个问题。产出对象引用 `_NV4main6eqroot4sqrt_fE`，导致调用方按应用模块寻找 `sqrt`。当前 `math` 接口是编译器内合成的声明表，含 `sqrt`、`abs` 等六个函数。课堂版需用同一份接口驱动声明、C++ 包装和对象记录，并补齐三角函数与常量。
-- 本地 `nvld` 仓库没有提交。远端读取受本机代理连接故障影响，未确认远端状态。
+- 早期以 `nvc` / LLVM 18 后端生成 24 个源码用例、两个后端优化级共 48 个 ELF 目标，覆盖 `R_X86_64_32`、`32S`、`64`、`PC32`、`PLT32`、`REX_GOTPCRELX`、`.eh_frame` 和合并只读节。该集合保留为对象回归下限；当前端到端验收已扩展到 576 例真实执行。
+- 早期在 macOS arm64 上用 LLD 18 和最小 `_start` 生成静态 ELF 只做结构检查；当前已在 Linux x86-64 上用真实 GNU SDK、Runtime、`uni` 和 C++ `math` 完成链接与执行，证据见[实现记录](implementation-status.md)和 [Benchmark 汇总](benchmark-report-2026-12-10.md)。
+- Clang 18 交叉生成的 C++／C 对象覆盖 COMDAT、`.init_array`、`.eh_frame`、`.tdata`／`.tbss`、`R_X86_64_TPOFF32` 和 IFUNC；真实 Runtime／libstdc++／libm 闭包已由 NVLD 写出并执行。
+- 归档工作队列的强符号模型、双归档环和 10,000 个固定种子随机输入与朴素扫描一致；弱符号、COMMON、COMDAT 和真实 ELF 由 N2 证书、缓存回放和归档组测试覆盖。
+- 跨对象布局探针复现了“同名符号仍可链接、字段偏移已变化”的风险，作为 Nova ABI 检查的动机；Nova 版函数／存储契约、冻结类布局和提供者绑定已接入链接流程。
+- 早期 `nvc` 只产出 IR 加 lowering 清单；当前 `nvc --emit=exe`、`--abi-declarations`、`--link-package`、`--link-native`、`nvld-object-bind` 和 `nvld-compiler-link` 已接通，primary 模块归属和 `math`／`sqrt` 的模块身份问题已修复并由 e2e 回归覆盖。
+- 仓库已在 `main` 上发布并通过 CI；本地构建、发行包和 benchmark 工具见 [README](../README.md)、[构建说明](building.md) 和 [发布说明](releasing.md)。
 
 §5 的平台规则可对照 [ELF gABI 节与 COMDAT](https://gabi.xinuos.com/elf/03-sheader.html)、[符号表](https://gabi.xinuos.com/elf/05-symtab.html)、[程序头](https://gabi.xinuos.com/elf/07-pheader.html) 和 [AMD64 psABI](https://gitlab.com/x86-psABIs/x86-64-ABI)。归档顺序与组语义见 [GNU ld](https://sourceware.org/binutils/docs/ld/Options.html)，COMMON 抽取规则见 [LLVM 的兼容性讨论](https://reviews.llvm.org/D86142)，反向依赖语义见 [LLD 文档](https://lld.llvm.org/ELF/warn_backrefs.html)。GNU CRT 的初始化数组及 IFUNC 处理见 [glibc libc-start.c](https://codebrowser.dev/glibc/glibc/csu/libc-start.c.html) 与 [x86-64 dl-irel.h](https://codebrowser.dev/glibc/glibc/sysdeps/x86_64/dl-irel.h.html)。

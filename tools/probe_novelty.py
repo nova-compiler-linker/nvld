@@ -267,7 +267,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='nvld-novelty-') as temp:
         root = Path(temp)
         result = dict(
-            evidence_level='models and unmodified LLD; NVLD and patched LLD not implemented',
+            evidence_level='models and unmodified LLD only; this probe does not exercise NVLD or patched LLD',
             tools={name: command([tool, '--version']).splitlines()[0]
                    for name, tool in [('clang', clang), ('lld', lld), ('ar', ar)]},
             n1_algebra=algebra(), n1_elf=alignment_elf(clang, lld, root),
