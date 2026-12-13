@@ -43,10 +43,6 @@ ctest --preset clang-release
 
 [架构总览](docs/architecture/README.md) · [构建与安装](docs/building.md) · [发布与版本](docs/releasing.md) · [Benchmark 汇总](docs/benchmark-report-2026-12-10.md) · [工程契约](docs/engineering-contract.md)
 
-## 状态
-
-目标为 Linux x86-64 / ELF64，当前 `v0.1.2`。Windows、PE/Mach-O、动态链接/PIE/LTO、LLD 细粒度 N2 与完整 N3 实验是明确非目标。
-
 ## 许可证
 
 [Apache-2.0](LICENSE) · [NOTICE](NOTICE)
